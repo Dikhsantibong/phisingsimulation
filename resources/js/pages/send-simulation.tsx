@@ -1,6 +1,7 @@
 import { Head, router } from '@inertiajs/react';
 import { KeyRound, Send, Trash2, Upload } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { store } from '@/actions/App/Http/Controllers/Researcher/SendSimulationController';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -216,13 +217,13 @@ export default function SendSimulation({ hasResearchKey, campaigns }: Props) {
             setRows((prev) => [...prev, ...parsedRows]);
 
             if (parsedRows.length === 0 && skipped > 0) {
-                setCsvWarning(
-                    `Format CSV tidak dikenali: ${skipped} baris memiliki kolom email/no. WA yang tidak valid. Pastikan file memakai kolom nama, kelas, email, no. WA.`,
-                );
+                const message = `Format CSV tidak dikenali: ${skipped} baris memiliki kolom email/no. WA yang tidak valid. Pastikan file memakai kolom nama, kelas, email, no. WA.`;
+                setCsvWarning(message);
+                toast.error(message);
             } else if (skipped > 0) {
-                setCsvWarning(
-                    `${skipped} baris dilewati karena kolom email/no. WA-nya tidak valid.`,
-                );
+                const message = `${skipped} baris dilewati karena kolom email/no. WA-nya tidak valid.`;
+                setCsvWarning(message);
+                toast.warning(message);
             } else {
                 setCsvWarning(null);
             }
