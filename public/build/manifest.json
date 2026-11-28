@@ -340,12 +340,13 @@
       "_wayfinder-Dp7PqxvV.js"
     ]
   },
-  "_send-simulation-CrNQsrgt.js": {
-    "file": "assets/send-simulation-CrNQsrgt.js",
+  "_send-simulation-Bd58MWKI.js": {
+    "file": "assets/send-simulation-Bd58MWKI.js",
     "name": "send-simulation",
     "imports": [
       "_rolldown-runtime-CbXtAM7H.js",
       "_createLucideIcon-CCT6gKO_.js",
+      "_use-appearance-hzLahpe7.js",
       "_wayfinder-Dp7PqxvV.js"
     ]
   },
@@ -461,14 +462,14 @@
     "isEntry": true
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-U0dMI846.js",
+    "file": "assets/app-C5NE2JUo.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "imports": [
       "_rolldown-runtime-CbXtAM7H.js",
       "_createLucideIcon-CCT6gKO_.js",
-      "_send-simulation-CrNQsrgt.js",
+      "_send-simulation-Bd58MWKI.js",
       "_use-appearance-hzLahpe7.js",
       "_dist-Bj-m56d-.js",
       "_button-B6_9E648.js",
@@ -771,14 +772,14 @@
     ]
   },
   "resources/js/pages/send-simulation.tsx": {
-    "file": "assets/send-simulation-Bp2k5JyJ.js",
+    "file": "assets/send-simulation-DV5hRdOg.js",
     "name": "send-simulation",
     "src": "resources/js/pages/send-simulation.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-CbXtAM7H.js",
       "_createLucideIcon-CCT6gKO_.js",
-      "_send-simulation-CrNQsrgt.js",
+      "_send-simulation-Bd58MWKI.js",
       "_button-B6_9E648.js",
       "_key-round-D4ouqyMP.js",
       "_trash-2-D1wQJSoA.js",

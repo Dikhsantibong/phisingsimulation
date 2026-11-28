@@ -1,7 +1,6 @@
 import { Head, router } from '@inertiajs/react';
 import { KeyRound, Send, Trash2, Upload } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { toast } from 'sonner';
 import { store } from '@/actions/App/Http/Controllers/Researcher/SendSimulationController';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -14,6 +13,7 @@ import {
 } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { toast } from '@/components/ui/sonner';
 import { Spinner } from '@/components/ui/spinner';
 import { create as sendSimulationCreate } from '@/routes/send-simulation';
 
