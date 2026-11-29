@@ -68,7 +68,7 @@ class TallyWebhookController extends Controller
             // respondent ever opened the portal — so its mere existence
             // can't tell "did both" apart from "skipped the simulation
             // entirely". response_at only gets set once they actually act
-            // on the portal (submit/tolak/lapor), so that's the real signal.
+            // on the portal (submit/tolak), so that's the real signal.
             'status' => $respondent->simulationEvent?->response_at !== null
                 ? RespondentStatus::Finished
                 : RespondentStatus::CompletedQuestionnaire,

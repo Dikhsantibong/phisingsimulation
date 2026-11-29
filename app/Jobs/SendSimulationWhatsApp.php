@@ -5,7 +5,8 @@ namespace App\Jobs;
 use App\Enums\RespondentStatus;
 use App\Models\Respondent;
 use App\Services\FonnteService;
-use App\Support\SimulationThemeContent;
+use App\Support\DeliveryError;
+use App\Support\SimulationWhatsAppMessage;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use RuntimeException;
@@ -27,20 +28,18 @@ class SendSimulationWhatsApp implements ShouldQueue
             return;
         }
 
-        $content = SimulationThemeContent::for($respondent->effectiveTheme());
-        $accessUrl = route('simulation.access', ['respondent' => $respondent->session_token]);
+        // Recorded up front so a process killed mid-send still leaves a trace.
+        $respondent->update(['send_error' => DeliveryError::UNCONFIRMED]);
 
-        $message = "*{$content['org_name']}*\n\n"
-            .'Halo'.($respondent->name ? " {$respondent->name}" : '').",\n\n"
-            ."{$content['lead']}\n\n"
-            ."{$content['warning_note']}\n\n"
-            ."👉 {$accessUrl}";
+        $error = $fonnte->deliver((string) $respondent->whatsapp_number, SimulationWhatsAppMessage::for($respondent));
 
-        if (! $fonnte->send((string) $respondent->whatsapp_number, $message)) {
+        if ($error !== null) {
+            $respondent->update(['send_error' => $error]);
+
             throw new RuntimeException("Failed to send simulation WhatsApp message to respondent {$respondent->id}.");
         }
 
         $respondent->simulationEvent()->updateOrCreate([], ['sent_at' => now()]);
-        $respondent->update(['status' => RespondentStatus::Sent]);
+        $respondent->update(['status' => RespondentStatus::Sent, 'send_error' => null]);
     }
 }

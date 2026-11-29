@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\RespondentStatus;
 use App\Models\Respondent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -21,6 +22,12 @@ class RespondentControllerTest extends TestCase
             ->assertRedirect();
 
         $this->assertDatabaseMissing('respondents', ['id' => $respondent->id]);
+    }
+
+    public function test_finishing_both_and_only_the_questionnaire_have_distinct_labels(): void
+    {
+        $this->assertSame('Selesai Semua', RespondentStatus::Finished->label());
+        $this->assertSame('Selesai Kuesioner', RespondentStatus::CompletedQuestionnaire->label());
     }
 
     public function test_several_respondents_can_be_deleted_at_once(): void

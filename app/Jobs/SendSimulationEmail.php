@@ -5,9 +5,11 @@ namespace App\Jobs;
 use App\Enums\RespondentStatus;
 use App\Mail\SimulationPhishingMail;
 use App\Models\Respondent;
+use App\Support\DeliveryError;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Mail;
+use Throwable;
 
 class SendSimulationEmail implements ShouldQueue
 {
@@ -26,9 +28,18 @@ class SendSimulationEmail implements ShouldQueue
             return;
         }
 
-        Mail::to($respondent->email)->send(new SimulationPhishingMail($respondent));
+        // Recorded up front so a process killed mid-send still leaves a trace.
+        $respondent->update(['send_error' => DeliveryError::UNCONFIRMED]);
+
+        try {
+            Mail::to($respondent->email)->send(new SimulationPhishingMail($respondent));
+        } catch (Throwable $exception) {
+            $respondent->update(['send_error' => DeliveryError::forEmail($exception)]);
+
+            throw $exception;
+        }
 
         $respondent->simulationEvent()->updateOrCreate([], ['sent_at' => now()]);
-        $respondent->update(['status' => RespondentStatus::Sent]);
+        $respondent->update(['status' => RespondentStatus::Sent, 'send_error' => null]);
     }
 }

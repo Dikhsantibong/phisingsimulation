@@ -25,10 +25,10 @@ class SendSimulationWhatsAppTest extends TestCase
         ]);
 
         $fonnte = Mockery::mock(FonnteService::class);
-        $fonnte->shouldReceive('send')
+        $fonnte->shouldReceive('deliver')
             ->once()
             ->with('628123456789', Mockery::type('string'))
-            ->andReturn(true);
+            ->andReturn(null);
 
         app()->instance(FonnteService::class, $fonnte);
 
@@ -36,6 +36,7 @@ class SendSimulationWhatsAppTest extends TestCase
 
         $this->assertSame(RespondentStatus::Sent, $respondent->fresh()->status);
         $this->assertNotNull($respondent->simulationEvent->fresh()->sent_at);
+        $this->assertNull($respondent->fresh()->send_error);
     }
 
     public function test_it_throws_when_fonnte_fails_so_the_job_can_retry(): void
@@ -48,11 +49,15 @@ class SendSimulationWhatsAppTest extends TestCase
         ]);
 
         $fonnte = Mockery::mock(FonnteService::class);
-        $fonnte->shouldReceive('send')->once()->andReturn(false);
+        $fonnte->shouldReceive('deliver')->once()->andReturn('Kuota Fonnte habis.');
 
-        $this->expectException(\RuntimeException::class);
-
-        (new SendSimulationWhatsApp($respondent))->handle($fonnte);
+        try {
+            (new SendSimulationWhatsApp($respondent))->handle($fonnte);
+            $this->fail('A rejected message must throw so the job can retry.');
+        } catch (\RuntimeException) {
+            $this->assertSame('Kuota Fonnte habis.', $respondent->fresh()->send_error);
+            $this->assertSame(RespondentStatus::Pending, $respondent->fresh()->status);
+        }
     }
 
     public function test_it_does_nothing_if_the_respondent_is_no_longer_pending(): void
@@ -63,7 +68,7 @@ class SendSimulationWhatsAppTest extends TestCase
         ]);
 
         $fonnte = Mockery::mock(FonnteService::class);
-        $fonnte->shouldNotReceive('send');
+        $fonnte->shouldNotReceive('deliver');
 
         (new SendSimulationWhatsApp($respondent))->handle($fonnte);
     }

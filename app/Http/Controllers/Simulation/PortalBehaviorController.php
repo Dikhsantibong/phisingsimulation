@@ -20,20 +20,34 @@ class PortalBehaviorController extends Controller
      *
      * The request intentionally only carries a coarse action and a boolean
      * keystroke flag — never the email/password values typed into the form.
+     *
+     * The first recorded result is final: a later post (back button, second
+     * tab, stale portal tab) changes nothing and only tells the respondent
+     * that their result is already saved.
      */
-    public function store(Request $request, Respondent $respondent, SimulationRecorder $recorder): RedirectResponse|\Illuminate\Http\Response
+    public function store(Request $request, Respondent $respondent, SimulationRecorder $recorder): RedirectResponse
     {
         $validated = $request->validate([
-            'action' => ['required', 'in:submit,report,reject'],
+            'action' => ['required', 'in:submit,reject'],
             'keystroke_detected' => ['required', 'boolean'],
             'kelas' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if ($respondent->status === RespondentStatus::CompletedQuestionnaire || $respondent->status === RespondentStatus::Finished) {
+            return to_route('simulation.completed', ['respondent' => $respondent->session_token])
+                ->with('alreadyRecorded', true);
+        }
+
+        if ($respondent->status === RespondentStatus::CompletedBehavior) {
+            return to_route('simulation.reveal', ['respondent' => $respondent->session_token])
+                ->with('alreadyRecorded', true);
+        }
 
         if (! empty($validated['kelas'])) {
             $respondent->update(['class_group' => $validated['kelas']]);
         }
 
-        $event = $recorder->recordBehavior($respondent, $validated['action'], (bool) $validated['keystroke_detected']);
+        $recorder->recordBehavior($respondent, $validated['action'], (bool) $validated['keystroke_detected']);
 
         return to_route('simulation.reveal', ['respondent' => $respondent->session_token]);
     }
@@ -76,6 +90,9 @@ class PortalBehaviorController extends Controller
             'keystroke_detected' => (bool) $respondent->simulationEvent?->keystroke_detected,
             'questionnaireUrl' => $respondent->questionnaireUrl(),
             'isCompleted' => $isCompleted,
+            'simulationCompleted' => $respondent->simulationEvent?->response_at !== null,
+            'rejectedFromMessage' => $respondent->simulationEvent?->last_action === 'reject_email',
+            'alreadyRecorded' => (bool) $request->session()->get('alreadyRecorded'),
             'content' => SimulationThemeContent::for($respondent->effectiveTheme()),
         ]);
     }
@@ -83,7 +100,7 @@ class PortalBehaviorController extends Controller
     /**
      * Show the completion screen for respondents who have finished both simulation and questionnaire.
      */
-    public function completed(Respondent $respondent): Response|RedirectResponse
+    public function completed(Request $request, Respondent $respondent): Response|RedirectResponse
     {
         if (! in_array($respondent->status, [RespondentStatus::CompletedQuestionnaire, RespondentStatus::Finished])) {
             return to_route('simulation.access', ['respondent' => $respondent->session_token]);
@@ -92,7 +109,9 @@ class PortalBehaviorController extends Controller
         return Inertia::render('phishing/completed', [
             'token' => $respondent->session_token,
             'behavior_status' => $respondent->simulationEvent?->behavior_status?->value,
-            'keystroke_detected' => (bool) $respondent->simulationEvent?->keystroke_detected,
+            'simulationCompleted' => $respondent->simulationEvent?->response_at !== null,
+            'rejectedFromMessage' => $respondent->simulationEvent?->last_action === 'reject_email',
+            'alreadyRecorded' => (bool) $request->session()->get('alreadyRecorded'),
         ]);
     }
 }

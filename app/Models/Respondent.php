@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property SendChannel|null $send_channel
  * @property RespondentStatus $status
  * @property Carbon|null $expires_at
+ * @property string|null $send_error
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read SimulationCampaign|null $campaign
@@ -35,7 +36,7 @@ use Illuminate\Support\Carbon;
  * @property-read QuestionnaireResult|null $questionnaireResult
  * @property-read Collection<int, ReminderLog> $reminderLogs
  */
-#[Fillable(['campaign_id', 'session_token', 'theme', 'class_group', 'name', 'email', 'whatsapp_number', 'send_channel', 'status', 'expires_at'])]
+#[Fillable(['campaign_id', 'session_token', 'theme', 'class_group', 'name', 'email', 'whatsapp_number', 'send_channel', 'status', 'expires_at', 'send_error'])]
 class Respondent extends Model
 {
     /** @use HasFactory<RespondentFactory> */

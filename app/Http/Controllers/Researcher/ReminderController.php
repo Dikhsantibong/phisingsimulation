@@ -60,6 +60,8 @@ class ReminderController extends Controller
                 'scheduled_at' => $reminder->scheduled_at->toIso8601String(),
                 'sent_at' => $reminder->sent_at?->toIso8601String(),
                 'followed_up_at' => $reminder->followed_up_at?->toIso8601String(),
+                'simulation_resent_at' => $reminder->simulation_resent_at?->toIso8601String(),
+                'questionnaire_sent_at' => $reminder->questionnaire_sent_at?->toIso8601String(),
             ]);
 
         return Inertia::render('reminders/index', [

@@ -20,12 +20,15 @@ use Illuminate\Support\Carbon;
  * @property Carbon $scheduled_at
  * @property Carbon|null $sent_at
  * @property Carbon|null $followed_up_at
+ * @property Carbon|null $simulation_resent_at
+ * @property Carbon|null $questionnaire_sent_at
  * @property int $attempt_number
  * @property Carbon|null $deleted_at
  * @property-read Respondent $respondent
  */
 #[Fillable([
     'respondent_id', 'reminder_type', 'channel', 'scheduled_at', 'sent_at', 'followed_up_at', 'attempt_number',
+    'simulation_resent_at', 'questionnaire_sent_at',
 ])]
 class ReminderLog extends Model
 {
@@ -47,6 +50,8 @@ class ReminderLog extends Model
             'scheduled_at' => 'datetime',
             'sent_at' => 'datetime',
             'followed_up_at' => 'datetime',
+            'simulation_resent_at' => 'datetime',
+            'questionnaire_sent_at' => 'datetime',
         ];
     }
 

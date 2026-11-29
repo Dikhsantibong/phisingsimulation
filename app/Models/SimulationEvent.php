@@ -73,6 +73,7 @@ class SimulationEvent extends Model
         return match ($this->last_action) {
             'submit' => 'Submit Form (Verifikasi)',
             'reject' => 'Tolak di Portal (Batal)',
+            // The portal no longer offers "report"; kept for rows recorded before that.
             'report' => 'Laporkan Mencurigakan (dari Portal)',
             'reject_email' => 'Tolak Langsung dari Email/Pesan',
             default => match (true) {

@@ -23,8 +23,8 @@ enum RespondentStatus: string
             // portal (e.g. a direct Tally link, or a resend that skipped
             // straight to the questionnaire) — must read differently from
             // "did both", not collapse into the same label.
-            self::CompletedQuestionnaire => 'Hanya Kuesioner (Tanpa Simulasi)',
-            self::Finished => 'Selesai Kuesioner',
+            self::CompletedQuestionnaire => 'Selesai Kuesioner',
+            self::Finished => 'Selesai Semua',
         };
     }
 }

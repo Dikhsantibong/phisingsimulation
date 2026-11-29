@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { Check, Copy, Search, Trash2 } from 'lucide-react';
+import { Check, Copy, Search, Send, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import Swal from 'sweetalert2';
 import { Badge } from '@/components/ui/badge';
@@ -14,7 +14,11 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { cn } from '@/lib/utils';
-import { bulkDestroy, index as respondentsIndex } from '@/routes/respondents';
+import {
+    bulkDestroy,
+    index as respondentsIndex,
+    retrySend,
+} from '@/routes/respondents';
 
 type Respondent = {
     id: number;
@@ -24,6 +28,8 @@ type Respondent = {
     email: string;
     status: string;
     status_label: string;
+    send_error: string | null;
+    can_resend: boolean;
     behavior_status: string | null;
     behavior_label: string | null;
     device_type: string | null;
@@ -49,6 +55,7 @@ type Props = {
     classGroups: string[];
     statuses: Option[];
     behaviorStatuses: Option[];
+    unsentCount: number;
 };
 
 const behaviorVariant: Record<
@@ -59,6 +66,18 @@ const behaviorVariant: Record<
     waspada: 'default',
     netral: 'secondary',
     tidak_merespons: 'outline',
+};
+
+const statusBadgeClass: Record<string, string> = {
+    sent: 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-900/50 dark:text-blue-400',
+    clicked:
+        'border-yellow-500 bg-yellow-50 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-400',
+    completed_behavior:
+        'border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-900/50 dark:text-orange-400',
+    completed_questionnaire:
+        'border-teal-500 bg-teal-50 text-teal-700 dark:bg-teal-900/50 dark:text-teal-400',
+    finished:
+        'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-400',
 };
 
 const ALL = 'all';
@@ -80,6 +99,7 @@ export default function RespondentsIndex({
     classGroups,
     statuses,
     behaviorStatuses,
+    unsentCount,
 }: Props) {
     const applyFilter = (patch: Record<string, string | undefined>) => {
         const next = { ...filters, ...patch };
@@ -103,7 +123,9 @@ export default function RespondentsIndex({
             await navigator.clipboard.writeText(token);
             setCopiedToken(token);
             window.setTimeout(() => {
-                setCopiedToken((current) => (current === token ? null : current));
+                setCopiedToken((current) =>
+                    current === token ? null : current,
+                );
             }, 2000);
         } catch (error) {
             console.warn('Copy failed', error);
@@ -121,10 +143,43 @@ export default function RespondentsIndex({
 
     const toggleOne = (id: number) => {
         setSelectedIds((prev) =>
-            prev.includes(id)
-                ? prev.filter((x) => x !== id)
-                : [...prev, id],
+            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
         );
+    };
+
+    const [sending, setSending] = useState(false);
+    const resendableIds = respondents.data
+        .filter((r) => r.can_resend && selectedIds.includes(r.id))
+        .map((r) => r.id);
+
+    const resend = (ids: number[]) => {
+        const isDark = document.documentElement.classList.contains('dark');
+
+        Swal.fire({
+            title: `Kirim ulang ke ${ids.length} responden?`,
+            text: 'Jika keterangannya "belum ada kepastian", cek dulu folder Terkirim Gmail atau riwayat Fonnte agar pesan tidak terkirim dua kali.',
+            icon: 'question',
+            showCancelButton: true,
+            background: isDark ? '#18181b' : '#ffffff',
+            color: isDark ? '#f8fafc' : '#0f172a',
+            confirmButtonColor: '#059669',
+            cancelButtonColor: isDark ? '#334155' : '#64748b',
+            confirmButtonText: 'Ya, Kirim',
+            cancelButtonText: 'Batal',
+        }).then((res) => {
+            if (res.isConfirmed) {
+                router.post(
+                    retrySend.url(),
+                    { ids },
+                    {
+                        preserveScroll: true,
+                        onStart: () => setSending(true),
+                        onSuccess: () => setSelectedIds([]),
+                        onFinish: () => setSending(false),
+                    },
+                );
+            }
+        });
     };
 
     const confirmAndDelete = (
@@ -224,19 +279,46 @@ export default function RespondentsIndex({
                     </CardContent>
                 </Card>
 
+                {unsentCount > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2 text-sm dark:border-amber-900/50 dark:bg-amber-950/20">
+                        <span className="text-amber-800 dark:text-amber-300">
+                            {unsentCount} responden belum terkirim.
+                        </span>
+                        <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => applyFilter({ status: 'pending' })}
+                        >
+                            Tampilkan
+                        </Button>
+                    </div>
+                )}
+
                 {selectedIds.length > 0 && (
                     <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm dark:border-red-900/50 dark:bg-red-950/20">
                         <span className="text-red-700 dark:text-red-400">
                             {selectedIds.length} responden dipilih
                         </span>
-                        <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={deleteSelected}
-                        >
-                            <Trash2 className="size-4" />
-                            Hapus yang Dipilih
-                        </Button>
+                        <div className="flex gap-2">
+                            {resendableIds.length > 0 && (
+                                <Button
+                                    size="sm"
+                                    disabled={sending}
+                                    onClick={() => resend(resendableIds)}
+                                >
+                                    <Send className="size-4" />
+                                    Kirim Ulang ({resendableIds.length})
+                                </Button>
+                            )}
+                            <Button
+                                variant="destructive"
+                                size="sm"
+                                onClick={deleteSelected}
+                            >
+                                <Trash2 className="size-4" />
+                                Hapus yang Dipilih
+                            </Button>
+                        </div>
                     </div>
                 )}
 
@@ -316,14 +398,12 @@ export default function RespondentsIndex({
                                                     title={r.token}
                                                     className={cn(
                                                         'inline-flex items-center gap-1 font-mono text-xs break-all transition-colors',
-                                                        copiedToken ===
-                                                            r.token
+                                                        copiedToken === r.token
                                                             ? 'text-green-600 dark:text-green-500'
                                                             : 'text-muted-foreground hover:text-foreground',
                                                     )}
                                                 >
-                                                    {copiedToken ===
-                                                    r.token ? (
+                                                    {copiedToken === r.token ? (
                                                         <Check className="size-3 shrink-0" />
                                                     ) : (
                                                         <Copy className="size-3 shrink-0" />
@@ -331,9 +411,7 @@ export default function RespondentsIndex({
                                                     {r.token}
                                                 </button>
                                             </td>
-                                            <td className="p-3">
-                                                {r.email}
-                                            </td>
+                                            <td className="p-3">{r.email}</td>
                                             <td className="p-3">
                                                 {r.class_group}
                                             </td>
@@ -341,19 +419,32 @@ export default function RespondentsIndex({
                                                 <Badge
                                                     variant="outline"
                                                     className={
-                                                        r.status_label === 'Terkirim'
-                                                            ? 'border-blue-500 bg-blue-50 text-blue-700 dark:bg-blue-900/50 dark:text-blue-400'
-                                                            : r.status_label === 'Akses Link'
-                                                              ? 'border-yellow-500 bg-yellow-50 text-yellow-700 dark:bg-yellow-900/50 dark:text-yellow-400'
-                                                              : r.status_label.toLowerCase() === 'selesai simulasi'
-                                                                ? 'border-orange-500 bg-orange-50 text-orange-700 dark:bg-orange-900/50 dark:text-orange-400'
-                                                                : r.status_label === 'Selesai Kuesioner'
-                                                                  ? 'border-emerald-500 bg-emerald-50 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-400'
-                                                                  : ''
+                                                        statusBadgeClass[
+                                                            r.status
+                                                        ]
                                                     }
                                                 >
                                                     {r.status_label}
                                                 </Badge>
+                                                {r.send_error && (
+                                                    <p className="mt-1 max-w-xs min-w-52 text-xs text-red-600 dark:text-red-400">
+                                                        {r.send_error}
+                                                    </p>
+                                                )}
+                                                {r.can_resend && (
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        className="mt-2"
+                                                        disabled={sending}
+                                                        onClick={() =>
+                                                            resend([r.id])
+                                                        }
+                                                    >
+                                                        <Send className="size-4" />
+                                                        Kirim Ulang
+                                                    </Button>
+                                                )}
                                             </td>
                                             <td className="p-3">
                                                 {r.behavior_status ? (

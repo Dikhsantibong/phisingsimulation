@@ -4,15 +4,15 @@ namespace App\Providers;
 
 use App\Actions\Fortify\CreateNewUser;
 use App\Actions\Fortify\ResetUserPassword;
+use App\Models\User;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password;
-use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
-use App\Models\User;
 use Inertia\Inertia;
 use Laravel\Fortify\Features;
 use Laravel\Fortify\Fortify;
@@ -36,25 +36,31 @@ class FortifyServiceProvider extends ServiceProvider
         $this->configureViews();
         $this->configureRateLimiting();
 
-        Fortify::authenticateUsing(function (Request $request) {
+        $this->configureAuthentication();
+    }
+
+    /**
+     * Check email, password and (when configured) the research key as one
+     * step. Every failure returns the same message, so a wrong research key
+     * never confirms that the email and password were correct.
+     */
+    private function configureAuthentication(): void
+    {
+        Fortify::authenticateUsing(function (Request $request): User {
             $user = User::where('email', $request->email)->first();
 
-            if ($user && Hash::check($request->password, $user->password)) {
-                
-                // If research_key_hash is configured, the user must provide a matching research_key
-                if (!empty($user->research_key_hash)) {
-                    if (!$request->filled('research_key') || !Hash::check($request->research_key, $user->research_key_hash)) {
-                        // We throw a ValidationException to easily return the error to the frontend 'research_key' field.
-                        throw ValidationException::withMessages([
-                            'research_key' => 'Research key tidak valid.',
-                        ]);
-                    }
-                }
+            $credentialsAreValid = $user !== null
+                && Hash::check((string) $request->password, $user->password)
+                && (blank($user->research_key_hash)
+                    || Hash::check((string) $request->input('research_key'), $user->research_key_hash));
 
-                return $user;
+            if (! $credentialsAreValid) {
+                throw ValidationException::withMessages([
+                    Fortify::username() => 'Email, kata sandi, atau research key salah',
+                ]);
             }
 
-            return null; // Let Fortify handle the standard email/password failure
+            return $user;
         });
     }
 

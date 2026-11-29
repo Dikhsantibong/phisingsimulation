@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Enums\BehaviorStatus;
 use App\Enums\RespondentStatus;
+use App\Enums\SimulationTheme;
 use App\Models\Respondent;
 use App\Models\SimulationEvent;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Inertia\Testing\AssertableInertia as Assert;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class SimulationFlowTest extends TestCase
@@ -61,24 +63,24 @@ class SimulationFlowTest extends TestCase
         $this->assertSame(RespondentStatus::CompletedBehavior, $respondent->fresh()->status);
     }
 
-    public function test_reporting_without_typing_is_recorded_as_alert(): void
+    public function test_declining_without_typing_is_recorded_as_alert(): void
     {
         $respondent = Respondent::factory()->clicked()->create();
 
         $this->post(route('simulation.behavior', ['respondent' => $respondent->session_token]), [
-            'action' => 'report',
+            'action' => 'reject',
             'keystroke_detected' => false,
         ]);
 
         $this->assertSame(BehaviorStatus::Waspada, $respondent->simulationEvent()->first()->behavior_status);
     }
 
-    public function test_reporting_after_typing_is_recorded_as_neutral(): void
+    public function test_declining_after_typing_is_recorded_as_neutral(): void
     {
         $respondent = Respondent::factory()->clicked()->create();
 
         $this->post(route('simulation.behavior', ['respondent' => $respondent->session_token]), [
-            'action' => 'report',
+            'action' => 'reject',
             'keystroke_detected' => true,
         ]);
 
@@ -102,6 +104,80 @@ class SimulationFlowTest extends TestCase
 
         $this->get(route('simulation.reveal', ['respondent' => $respondent->session_token]))
             ->assertOk();
+    }
+
+    /**
+     * Someone who rejected from the email never saw the portal, so the result
+     * text must not claim they recognised the site.
+     */
+    public function test_result_pages_know_when_the_respondent_rejected_from_the_message(): void
+    {
+        $respondent = Respondent::factory()->sent()->create();
+
+        $this->followingRedirects()
+            ->get(route('simulation.access', ['respondent' => $respondent->session_token, 'action' => 'reject']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('phishing/reveal')
+                ->where('rejectedFromMessage', true)
+                ->where('simulationCompleted', true));
+
+        $respondent->update(['status' => RespondentStatus::Finished]);
+
+        $this->get(route('simulation.completed', ['respondent' => $respondent->session_token]))
+            ->assertInertia(fn (Assert $page) => $page->where('rejectedFromMessage', true));
+    }
+
+    public function test_rejecting_on_the_portal_is_not_treated_as_rejecting_from_the_message(): void
+    {
+        $respondent = Respondent::factory()->clicked()->create();
+
+        $this->followingRedirects()
+            ->post(route('simulation.behavior', ['respondent' => $respondent->session_token]), [
+                'action' => 'reject',
+                'keystroke_detected' => false,
+            ])
+            ->assertInertia(fn (Assert $page) => $page->where('rejectedFromMessage', false));
+    }
+
+    /**
+     * The thank-you banner must not say the simulation was finished by someone
+     * who only filled the questionnaire.
+     */
+    public function test_the_material_page_knows_when_only_the_questionnaire_was_completed(): void
+    {
+        $respondent = Respondent::factory()->create(['status' => RespondentStatus::CompletedQuestionnaire]);
+        SimulationEvent::factory()->for($respondent)->create();
+
+        $this->get(route('simulation.reveal', ['respondent' => $respondent->session_token, 'completed' => 'true']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('isCompleted', true)
+                ->where('simulationCompleted', false));
+    }
+
+    /**
+     * The education material names the two buttons, which differ per theme.
+     */
+    #[DataProvider('themeButtonLabels')]
+    public function test_reveal_receives_the_button_labels_of_the_respondents_theme(SimulationTheme $theme, string $primaryLabel): void
+    {
+        $respondent = Respondent::factory()->create(['theme' => $theme]);
+
+        $this->get(route('simulation.reveal', ['respondent' => $respondent->session_token]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('content.cta_primary_label', $primaryLabel)
+                ->where('content.cta_secondary_label', 'Tolak Aktivitas Ini'));
+    }
+
+    /**
+     * @return array<string, array{SimulationTheme, string}>
+     */
+    public static function themeButtonLabels(): array
+    {
+        return [
+            'e-learning' => [SimulationTheme::Elearning, 'Verifikasi Akun Sekarang'],
+            'tka' => [SimulationTheme::Tka, 'Lihat Hasil TKA'],
+            'grades' => [SimulationTheme::PengumumanNilaiTugas, 'Lihat Nilai/Tugas'],
+        ];
     }
 
     /**

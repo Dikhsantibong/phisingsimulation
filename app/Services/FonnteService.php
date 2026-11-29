@@ -2,6 +2,8 @@
 
 namespace App\Services;
 
+use App\Support\DeliveryError;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -25,26 +27,41 @@ class FonnteService
      */
     public function send(string $target, string $message): bool
     {
+        return $this->deliver($target, $message) === null;
+    }
+
+    /**
+     * Send a WhatsApp message. Returns null when the gateway accepted it,
+     * otherwise what went wrong and what to do about it.
+     */
+    public function deliver(string $target, string $message): ?string
+    {
         $token = $this->token ?? config('services.fonnte.token');
         $endpoint = $this->endpoint ?? config('services.fonnte.endpoint');
 
         if (blank($token)) {
             Log::warning('Fonnte token not configured; skipping WhatsApp reminder.', ['target' => $target]);
 
-            return false;
+            return 'FONNTE_TOKEN belum diisi di .env, pesan belum terkirim.';
         }
 
-        $response = Http::withHeaders(['Authorization' => $token])
-            ->asForm()
-            ->post($endpoint, [
-                'target' => $target,
-                'message' => $message,
-            ]);
+        try {
+            $response = Http::withHeaders(['Authorization' => $token])
+                ->asForm()
+                ->post($endpoint, [
+                    'target' => $target,
+                    'message' => $message,
+                ]);
+        } catch (ConnectionException $exception) {
+            report($exception);
+
+            return DeliveryError::UNCONFIRMED;
+        }
 
         if ($response->failed()) {
             Log::error('Fonnte send failed.', ['status' => $response->status(), 'body' => $response->body()]);
 
-            return false;
+            return DeliveryError::UNCONFIRMED." Fonnte membalas HTTP {$response->status()}.";
         }
 
         // Fonnte always replies with HTTP 200, even when it rejects the
@@ -62,10 +79,10 @@ class FonnteService
                 'body' => $response->body(),
             ]);
 
-            return false;
+            return DeliveryError::forFonnteRejection((string) $response->json('reason'));
         }
 
-        return true;
+        return null;
     }
 
     /**

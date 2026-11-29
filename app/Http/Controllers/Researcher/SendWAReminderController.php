@@ -2,21 +2,29 @@
 
 namespace App\Http\Controllers\Researcher;
 
-use App\Enums\ReminderType;
 use App\Http\Controllers\Controller;
 use App\Models\ReminderLog;
 use App\Services\FonnteService;
-use App\Support\SimulationThemeContent;
+use App\Support\QuestionnaireReminderMessage;
+use App\Support\SimulationWhatsAppMessage;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 
 class SendWAReminderController extends Controller
 {
     /**
-     * Send a WhatsApp message to the respondent based on the reminder type.
+     * Send the respondent the message the researcher picked: the simulation
+     * again, or the questionnaire. Neither depends on the reminder's type or
+     * the respondent's status, and both can be sent repeatedly. The
+     * questionnaire wording follows whether the simulation was finished.
      */
-    public function __invoke(ReminderLog $reminder, FonnteService $fonnte): RedirectResponse
+    public function __invoke(Request $request, ReminderLog $reminder, FonnteService $fonnte): RedirectResponse
     {
+        $validated = $request->validate([
+            'message' => ['required', 'in:simulation,questionnaire'],
+        ]);
+
         $respondent = $reminder->respondent;
 
         if (blank($respondent->whatsapp_number)) {
@@ -25,47 +33,33 @@ class SendWAReminderController extends Controller
             return back();
         }
 
-        $message = '';
-        if (in_array($reminder->reminder_type, [ReminderType::SimulasiDiabaikan, ReminderType::PortalDiabaikan], true)) {
-            // Extend the deadline by 24 hours so they can still access the simulation email link
-            if ($respondent->expires_at && now()->greaterThan($respondent->expires_at)) {
-                $respondent->update(['expires_at' => now()->addHours(24)]);
-            }
+        $isSimulation = $validated['message'] === 'simulation';
+        $label = $isSimulation ? 'simulasi' : 'kuesioner';
 
-            $url = route('simulation.access', ['respondent' => $respondent->session_token]);
-            $theme = SimulationThemeContent::for($respondent->effectiveTheme());
+        $message = $isSimulation
+            ? SimulationWhatsAppMessage::for($respondent)
+            : QuestionnaireReminderMessage::for(
+                $respondent,
+                $respondent->questionnaireUrl()
+                    ?? route('simulation.reveal', ['respondent' => $respondent->session_token]),
+            );
 
-            // Build the simulation message identical to the email/web (but plain text for WA)
-            $message = "*{$theme['org_name']}*\n\n"
-                     .'Halo'.($respondent->name ? " {$respondent->name}" : '').",\n\n"
-                     ."{$theme['lead']}\n\n"
-                     ."{$theme['warning_note']}\n\n"
-                     ."👉 {$url}\n\n";
-        } else {
-            // Questionnaire reminder (KuesionerBelumSelesai or BatasWaktuTerlewat) —
-            // the only remaining types, since SimulasiDiabaikan/PortalDiabaikan
-            // are handled above.
-            $formUrl = $respondent->questionnaireUrl()
-                ?? route('simulation.reveal', ['respondent' => $respondent->session_token]);
+        $error = $fonnte->deliver($respondent->whatsapp_number, $message);
 
-            $message = "*Riset Edukasi Phishing*\n\n"
-                     .'Halo'.($respondent->name ? " {$respondent->name}" : '').",\n\n"
-                     .'Terima kasih telah berpartisipasi. Anda masih belum menyelesaikan kuesioner evaluasi. '
-                     ."Mohon luangkan waktu beberapa menit untuk mengisinya pada tautan berikut guna menyelesaikan proses pendataan:\n\n"
-                     ."👉 {$formUrl}\n\n"
-                     .'Partisipasi Anda sangat berarti.';
+        if ($error !== null) {
+            Inertia::flash('toast', ['type' => 'error', 'message' => "Pesan {$label}: {$error}"]);
+
+            return back();
         }
 
-        if ($fonnte->send($respondent->whatsapp_number, $message)) {
-            // Mark the reminder as fulfilled via WA
-            $reminder->update([
-                'followed_up_at' => now(),
-                'sent_at' => now(),
-            ]);
-            Inertia::flash('toast', ['type' => 'success', 'message' => 'Berhasil mengirim pesan WhatsApp ke responden.']);
-        } else {
-            Inertia::flash('toast', ['type' => 'error', 'message' => 'Gagal mengirim WA. Periksa integrasi Fonnte (token) di sistem Anda.']);
-        }
+        // Mark the reminder as fulfilled via WA
+        $reminder->update([
+            'followed_up_at' => now(),
+            'sent_at' => now(),
+            $isSimulation ? 'simulation_resent_at' : 'questionnaire_sent_at' => now(),
+        ]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => "Pesan {$label} berhasil dikirim ke WhatsApp responden."]);
 
         return back();
     }

@@ -82,7 +82,7 @@ class ReminderScheduler
 
     /**
      * One-shot notice: the respondent opened the portal at least once but
-     * never acted on it (no submit/tolak/lapor) before the deadline — the
+     * never acted on it (no submit/tolak) before the deadline — the
      * gap between "never clicked" and "finished the simulation".
      *
      * Mirrors {@see remindNeverAccessed()}: a per-respondent `expires_at`
@@ -133,7 +133,7 @@ class ReminderScheduler
 
     /**
      * One-shot early heads-up: the respondent finished the portal
-     * (submit/tolak/lapor) but hasn't touched the questionnaire yet, and
+     * (submit/tolak) but hasn't touched the questionnaire yet, and
      * enough time has passed since that it's unlikely they'll come straight
      * back to it on their own.
      */

@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Services\FonnteService;
+use App\Support\DeliveryError;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
@@ -87,5 +88,25 @@ class FonnteServiceTest extends TestCase
 
         $this->assertFalse($fonnte->send('628123456789', 'Halo'));
         Http::assertNothingSent();
+    }
+
+    public function test_deliver_explains_a_rejection_and_how_to_fix_it(): void
+    {
+        Http::fake([
+            'api.fonnte.com/*' => Http::response(['status' => false, 'reason' => 'insufficient quota'], 200),
+        ]);
+
+        $error = (new FonnteService('fake-token', 'https://api.fonnte.com/send'))->deliver('628123456789', 'Halo');
+
+        $this->assertStringContainsString('Kuota Fonnte habis', (string) $error);
+    }
+
+    public function test_deliver_reports_an_unknown_outcome_when_the_connection_drops(): void
+    {
+        Http::fake(['api.fonnte.com/*' => Http::failedConnection()]);
+
+        $error = (new FonnteService('fake-token', 'https://api.fonnte.com/send'))->deliver('628123456789', 'Halo');
+
+        $this->assertSame(DeliveryError::UNCONFIRMED, $error);
     }
 }

@@ -7,10 +7,10 @@ enum ReminderType: string
     /** Respondent never opened the simulation link at all before the deadline. */
     case SimulasiDiabaikan = 'simulasi_diabaikan';
 
-    /** Respondent opened the portal but never acted on it (no submit/tolak/lapor) before the deadline. */
+    /** Respondent opened the portal but never acted on it (no submit/tolak) before the deadline. */
     case PortalDiabaikan = 'portal_diabaikan';
 
-    /** Respondent finished the portal (submit/tolak/lapor) but hasn't started the questionnaire yet — early heads-up. */
+    /** Respondent finished the portal (submit/tolak) but hasn't started the questionnaire yet — early heads-up. */
     case KuesionerBelumSelesai = 'kuesioner_belum_selesai';
 
     /** The original response deadline has passed and the questionnaire is still not done — final notice. */

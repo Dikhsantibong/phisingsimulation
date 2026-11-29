@@ -34,22 +34,22 @@ class PortalBehaviorTest extends TestCase
         $this->assertSame('reject', $respondent->simulationEvent->fresh()->last_action);
     }
 
-    public function test_reporting_as_suspicious_on_the_portal_records_the_report_action(): void
+    public function test_the_removed_report_action_is_no_longer_accepted(): void
     {
         $respondent = Respondent::factory()->create();
 
         $this->post(route('simulation.behavior', ['respondent' => $respondent->session_token]), [
             'action' => 'report',
             'keystroke_detected' => false,
-        ])->assertRedirect();
+        ])->assertSessionHasErrors('action');
 
-        $this->assertSame('report', $respondent->simulationEvent->fresh()->last_action);
+        $this->assertNull($respondent->simulationEvent()->first());
     }
 
     /**
      * Declining straight from the email/WA link (never opening the portal at
-     * all) must record a different action than the portal's own "Laporkan
-     * sebagai Mencurigakan" button — otherwise the two very different
+     * all) must record a different action than the portal's own reject
+     * button — otherwise the two very different
      * behaviors (never touched the portal vs. opened it then reported it)
      * collapse into the same, misleading export label.
      */

@@ -41,7 +41,7 @@ class SendReminderNotification implements ShouldQueue
                 $phone,
             ),
             ReminderType::PortalDiabaikan => sprintf(
-                "⚠️ [%s]\nResponden %s (kelas %s) sempat membuka link simulasi, namun tidak pernah menekan tombol apapun di portal (tidak submit/tolak/lapor). Mohon di-follow-up.\nNo. WA responden: %s",
+                "⚠️ [%s]\nResponden %s (kelas %s) sempat membuka link simulasi, namun tidak pernah menekan tombol apapun di portal (tidak submit/tolak). Mohon di-follow-up.\nNo. WA responden: %s",
                 $reminder->reminder_type->label(),
                 $name,
                 $respondent->class_group,

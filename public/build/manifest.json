@@ -254,6 +254,13 @@
       "_createLucideIcon-CCT6gKO_.js"
     ]
   },
+  "_lock-keyhole-DPpb8VEO.js": {
+    "file": "assets/lock-keyhole-DPpb8VEO.js",
+    "name": "lock-keyhole",
+    "imports": [
+      "_createLucideIcon-CCT6gKO_.js"
+    ]
+  },
   "_passkey-verify-xu7BBsqb.js": {
     "file": "assets/passkey-verify-xu7BBsqb.js",
     "name": "passkey-verify",
@@ -308,8 +315,8 @@
       "_wayfinder-Dp7PqxvV.js"
     ]
   },
-  "_respondents-BPWESMH2.js": {
-    "file": "assets/respondents-BPWESMH2.js",
+  "_respondents-Cy_APfNd.js": {
+    "file": "assets/respondents-Cy_APfNd.js",
     "name": "respondents",
     "imports": [
       "_rolldown-runtime-CbXtAM7H.js",
@@ -340,8 +347,15 @@
       "_wayfinder-Dp7PqxvV.js"
     ]
   },
-  "_send-simulation-Bd58MWKI.js": {
-    "file": "assets/send-simulation-Bd58MWKI.js",
+  "_send-kCDHanRu.js": {
+    "file": "assets/send-kCDHanRu.js",
+    "name": "send",
+    "imports": [
+      "_createLucideIcon-CCT6gKO_.js"
+    ]
+  },
+  "_send-simulation-DtKoKh49.js": {
+    "file": "assets/send-simulation-DtKoKh49.js",
     "name": "send-simulation",
     "imports": [
       "_rolldown-runtime-CbXtAM7H.js",
@@ -358,13 +372,6 @@
       "_createLucideIcon-CCT6gKO_.js",
       "_dist-B7Qt5kBV.js",
       "_utils-CCDJ05Ll.js"
-    ]
-  },
-  "_shield-alert-DJRIl0r6.js": {
-    "file": "assets/shield-alert-DJRIl0r6.js",
-    "name": "shield-alert",
-    "imports": [
-      "_createLucideIcon-CCT6gKO_.js"
     ]
   },
   "_shield-check-D3eFOi77.js": {
@@ -453,7 +460,7 @@
     "name": "wayfinder"
   },
   "resources/css/app.css": {
-    "file": "assets/app-yDucrVgT.css",
+    "file": "assets/app-Co5gvQ1B.css",
     "name": "app",
     "names": [
       "app.css"
@@ -462,22 +469,23 @@
     "isEntry": true
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-C5NE2JUo.js",
+    "file": "assets/app-DCcHLP8u.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
     "imports": [
       "_rolldown-runtime-CbXtAM7H.js",
       "_createLucideIcon-CCT6gKO_.js",
-      "_send-simulation-Bd58MWKI.js",
+      "_send-simulation-DtKoKh49.js",
       "_use-appearance-hzLahpe7.js",
       "_dist-Bj-m56d-.js",
       "_button-B6_9E648.js",
       "_dist-B7Qt5kBV.js",
       "_es2015-BGi_iEZd.js",
-      "_respondents-BPWESMH2.js",
+      "_respondents-Cy_APfNd.js",
       "_utils-CCDJ05Ll.js",
       "_export-B5fPtxG7.js",
+      "_send-kCDHanRu.js",
       "_users-CH2HaxU1.js",
       "_dist-KLpfkCfB.js",
       "_input-SlRq_CS2.js",
@@ -681,7 +689,7 @@
     ]
   },
   "resources/js/pages/phishing/completed.tsx": {
-    "file": "assets/completed-6cSZpAof.js",
+    "file": "assets/completed-Cbe8QzdJ.js",
     "name": "completed",
     "src": "resources/js/pages/phishing/completed.tsx",
     "isDynamicEntry": true,
@@ -704,7 +712,7 @@
     ]
   },
   "resources/js/pages/phishing/portal.tsx": {
-    "file": "assets/portal-ClU9nHpa.js",
+    "file": "assets/portal-DKsFmgP5.js",
     "name": "portal",
     "src": "resources/js/pages/phishing/portal.tsx",
     "isDynamicEntry": true,
@@ -713,7 +721,6 @@
       "_createLucideIcon-CCT6gKO_.js",
       "_button-B6_9E648.js",
       "_eye-BQgsGlKO.js",
-      "_shield-alert-DJRIl0r6.js",
       "_input-SlRq_CS2.js",
       "_wayfinder-Dp7PqxvV.js",
       "_spinner-DVk5JLiL.js",
@@ -721,7 +728,7 @@
     ]
   },
   "resources/js/pages/phishing/reveal.tsx": {
-    "file": "assets/reveal-Cjr9feYG.js",
+    "file": "assets/reveal-C7VU92_q.js",
     "name": "reveal",
     "src": "resources/js/pages/phishing/reveal.tsx",
     "isDynamicEntry": true,
@@ -730,12 +737,14 @@
       "_createLucideIcon-CCT6gKO_.js",
       "_button-B6_9E648.js",
       "_circle-check-big-dtIqDDj1.js",
-      "_shield-alert-DJRIl0r6.js",
+      "_clipboard-list-2QSRF_yl.js",
+      "_lock-keyhole-DPpb8VEO.js",
+      "_shield-check-D3eFOi77.js",
       "_triangle-alert-BrfYYstg.js"
     ]
   },
   "resources/js/pages/reminders/index.tsx": {
-    "file": "assets/reminders-BsN9o7Xl.js",
+    "file": "assets/reminders-DHYw9ZsL.js",
     "name": "reminders",
     "src": "resources/js/pages/reminders/index.tsx",
     "isDynamicEntry": true,
@@ -743,6 +752,7 @@
       "_rolldown-runtime-CbXtAM7H.js",
       "_createLucideIcon-CCT6gKO_.js",
       "_button-B6_9E648.js",
+      "_clipboard-list-2QSRF_yl.js",
       "_trash-2-D1wQJSoA.js",
       "_reminders-ChSQUrrW.js",
       "_badge-CBtJQEx9.js",
@@ -750,7 +760,7 @@
     ]
   },
   "resources/js/pages/respondents/index.tsx": {
-    "file": "assets/respondents-DfnSJN_g.js",
+    "file": "assets/respondents-BhHM6QZ8.js",
     "name": "respondents",
     "src": "resources/js/pages/respondents/index.tsx",
     "isDynamicEntry": true,
@@ -761,10 +771,11 @@
       "_button-B6_9E648.js",
       "_dist-B7Qt5kBV.js",
       "_es2015-BGi_iEZd.js",
-      "_respondents-BPWESMH2.js",
+      "_respondents-Cy_APfNd.js",
       "_utils-CCDJ05Ll.js",
       "_check-BkzaKRbN.js",
       "_copy-BaNpjEOG.js",
+      "_send-kCDHanRu.js",
       "_trash-2-D1wQJSoA.js",
       "_input-SlRq_CS2.js",
       "_badge-CBtJQEx9.js",
@@ -772,16 +783,17 @@
     ]
   },
   "resources/js/pages/send-simulation.tsx": {
-    "file": "assets/send-simulation-DV5hRdOg.js",
+    "file": "assets/send-simulation-DDTYT0Jg.js",
     "name": "send-simulation",
     "src": "resources/js/pages/send-simulation.tsx",
     "isDynamicEntry": true,
     "imports": [
       "_rolldown-runtime-CbXtAM7H.js",
       "_createLucideIcon-CCT6gKO_.js",
-      "_send-simulation-Bd58MWKI.js",
+      "_send-simulation-DtKoKh49.js",
       "_button-B6_9E648.js",
       "_key-round-D4ouqyMP.js",
+      "_send-kCDHanRu.js",
       "_trash-2-D1wQJSoA.js",
       "_upload-BUhtUelk.js",
       "_input-SlRq_CS2.js",
@@ -826,7 +838,7 @@
     ]
   },
   "resources/js/pages/settings/security.tsx": {
-    "file": "assets/security-kP6kHKdD.js",
+    "file": "assets/security-C26XR3yv.js",
     "name": "security",
     "src": "resources/js/pages/settings/security.tsx",
     "isDynamicEntry": true,
@@ -841,6 +853,7 @@
       "_copy-BaNpjEOG.js",
       "_eye-BQgsGlKO.js",
       "_key-round-D4ouqyMP.js",
+      "_lock-keyhole-DPpb8VEO.js",
       "_use-two-factor-auth-C3FuTChk.js",
       "_shield-check-D3eFOi77.js",
       "_trash-2-D1wQJSoA.js",
@@ -858,7 +871,7 @@
     ]
   },
   "resources/js/pages/welcome.tsx": {
-    "file": "assets/welcome-CRf-lPsw.js",
+    "file": "assets/welcome-Cxl2q5BO.js",
     "name": "welcome",
     "src": "resources/js/pages/welcome.tsx",
     "isDynamicEntry": true,

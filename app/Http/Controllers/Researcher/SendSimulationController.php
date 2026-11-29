@@ -3,13 +3,11 @@
 namespace App\Http\Controllers\Researcher;
 
 use App\Enums\CampaignDistributionMode;
-use App\Enums\SendChannel;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Researcher\SendSimulationRequest;
-use App\Jobs\SendSimulationEmail;
-use App\Jobs\SendSimulationWhatsApp;
 use App\Models\Respondent;
 use App\Models\SimulationCampaign;
+use App\Services\SimulationDispatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -48,7 +46,7 @@ class SendSimulationController extends Controller
      * respondent records (each with their own session_token) for what is
      * really a single row.
      */
-    public function store(SendSimulationRequest $request): RedirectResponse
+    public function store(SendSimulationRequest $request, SimulationDispatcher $dispatcher): RedirectResponse
     {
         $data = $request->validated();
         $rows = $this->deduplicateWithinBatch($data['respondents']);
@@ -76,17 +74,7 @@ class SendSimulationController extends Controller
             ]));
         });
 
-        $respondents->each(function (Respondent $respondent) {
-            match ($respondent->send_channel) {
-                SendChannel::WhatsApp => SendSimulationWhatsApp::dispatch($respondent),
-                default => SendSimulationEmail::dispatch($respondent),
-            };
-        });
-
-        Inertia::flash('toast', [
-            'type' => 'success',
-            'message' => "{$respondents->count()} simulasi dijadwalkan untuk dikirim.",
-        ]);
+        Inertia::flash('toast', $dispatcher->dispatch($respondents));
 
         return to_route('respondents.index');
     }

@@ -1,5 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
-import { MessageCircle, Trash2 } from 'lucide-react';
+import { ClipboardList, MessageCircle, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import Swal from 'sweetalert2';
 import { Badge } from '@/components/ui/badge';
@@ -24,7 +24,11 @@ type Reminder = {
     scheduled_at: string;
     sent_at: string | null;
     followed_up_at: string | null;
+    simulation_resent_at: string | null;
+    questionnaire_sent_at: string | null;
 };
+
+type MessageKind = 'simulation' | 'questionnaire';
 
 type Paginator<T> = {
     data: T[];
@@ -58,42 +62,34 @@ const typeBadgeClass: Record<ReminderTypeValue, string> = {
         'border-rose-600 bg-rose-50 text-rose-700 dark:bg-rose-900/50 dark:text-rose-400',
 };
 
-const resendAction: Record<
-    ReminderTypeValue,
-    { confirmText: string; buttonLabel: string }
-> = {
-    simulasi_diabaikan: {
-        confirmText:
-            'Sistem akan mengirim ulang peringatan keamanan palsu (pesan simulasi) ke WhatsApp responden.',
-        buttonLabel: 'Kirim Ulang Simulasi',
+const messageOptions: Record<MessageKind, { title: string; text: string }> = {
+    simulation: {
+        title: 'Kirim Simulasi?',
+        text: 'Pesan simulasi akan dikirim ke WhatsApp responden.',
     },
-    portal_diabaikan: {
-        confirmText:
-            'Sistem akan mengirim ulang peringatan keamanan palsu (pesan simulasi) ke WhatsApp responden.',
-        buttonLabel: 'Kirim Ulang Simulasi',
-    },
-    kuesioner_belum_selesai: {
-        confirmText:
-            'Sistem akan mengirim link kuesioner ke WhatsApp responden.',
-        buttonLabel: 'Kirim Kuesioner',
-    },
-    batas_waktu_terlewat: {
-        confirmText:
-            'Sistem akan mengirim link kuesioner ke WhatsApp responden.',
-        buttonLabel: 'Kirim Kuesioner',
+    questionnaire: {
+        title: 'Kirim Kuesioner?',
+        text: 'Pesan kuesioner akan dikirim ke WhatsApp responden. Isinya menyesuaikan apakah simulasi sudah diselesaikan.',
     },
 };
 
 export default function RemindersIndex({ reminders }: Props) {
-    const resend = (reminder: Reminder) => {
-        const { confirmText } = resendAction[reminder.reminder_type];
-        const isDark =
-            document.documentElement.classList.contains('dark');
+    const [sending, setSending] = useState(false);
+
+    const send = (reminder: Reminder, kind: MessageKind) => {
+        const { title, text } = messageOptions[kind];
+        const lastSentAt =
+            kind === 'simulation'
+                ? reminder.simulation_resent_at
+                : reminder.questionnaire_sent_at;
+        const isDark = document.documentElement.classList.contains('dark');
 
         Swal.fire({
-            title: 'Kirim WhatsApp?',
-            text: confirmText,
-            icon: 'question',
+            title,
+            text: lastSentAt
+                ? `${text} Pesan ini sudah pernah dikirim dari halaman ini pada ${fmt(lastSentAt)}.`
+                : text,
+            icon: lastSentAt ? 'warning' : 'question',
             showCancelButton: true,
             background: isDark ? '#18181b' : '#ffffff',
             color: isDark ? '#f8fafc' : '#0f172a',
@@ -105,8 +101,12 @@ export default function RemindersIndex({ reminders }: Props) {
             if (res.isConfirmed) {
                 router.post(
                     wa.url({ reminder: reminder.id }),
-                    {},
-                    { preserveScroll: true },
+                    { message: kind },
+                    {
+                        preserveScroll: true,
+                        onStart: () => setSending(true),
+                        onFinish: () => setSending(false),
+                    },
                 );
             }
         });
@@ -123,9 +123,7 @@ export default function RemindersIndex({ reminders }: Props) {
 
     const toggleOne = (id: number) => {
         setSelectedIds((prev) =>
-            prev.includes(id)
-                ? prev.filter((x) => x !== id)
-                : [...prev, id],
+            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
         );
     };
 
@@ -171,8 +169,8 @@ export default function RemindersIndex({ reminders }: Props) {
             <Head title="Reminder" />
             <div className="flex flex-col gap-4 p-4">
                 <p className="text-sm text-muted-foreground">
-                    Responden yang sudah mengisi kuesioner otomatis hilang
-                    dari daftar ini — tidak perlu ditandai manual.
+                    Responden yang sudah mengisi kuesioner otomatis hilang dari
+                    daftar ini — tidak perlu ditandai manual.
                 </p>
 
                 {selectedIds.length > 0 && (
@@ -281,35 +279,68 @@ export default function RemindersIndex({ reminders }: Props) {
                                                     </Badge>
                                                 )}
                                             </td>
-                                            <td className="p-3">
-                                                {r.followed_up_at ? (
-                                                    <Badge className="bg-emerald-600">
+                                            <td className="space-y-1 p-3">
+                                                {r.simulation_resent_at && (
+                                                    <Badge className="flex w-fit bg-emerald-600">
+                                                        Simulasi{' '}
                                                         {fmt(
-                                                            r.followed_up_at,
+                                                            r.simulation_resent_at,
                                                         )}
                                                     </Badge>
-                                                ) : (
-                                                    <span className="text-muted-foreground">
-                                                        Belum
-                                                    </span>
                                                 )}
+                                                {r.questionnaire_sent_at && (
+                                                    <Badge className="flex w-fit bg-emerald-600">
+                                                        Kuesioner{' '}
+                                                        {fmt(
+                                                            r.questionnaire_sent_at,
+                                                        )}
+                                                    </Badge>
+                                                )}
+                                                {!r.simulation_resent_at &&
+                                                    !r.questionnaire_sent_at &&
+                                                    (r.followed_up_at ? (
+                                                        <Badge className="bg-emerald-600">
+                                                            {fmt(
+                                                                r.followed_up_at,
+                                                            )}
+                                                        </Badge>
+                                                    ) : (
+                                                        <span className="text-muted-foreground">
+                                                            Belum
+                                                        </span>
+                                                    ))}
                                             </td>
-                                            <td className="p-3 text-right">
-                                                <Button
-                                                    size="sm"
-                                                    variant="default"
-                                                    className="bg-emerald-600 hover:bg-emerald-700"
-                                                    onClick={() =>
-                                                        resend(r)
-                                                    }
-                                                >
-                                                    <MessageCircle className="size-4" />
-                                                    {
-                                                        resendAction[
-                                                            r.reminder_type
-                                                        ].buttonLabel
-                                                    }
-                                                </Button>
+                                            <td className="p-3">
+                                                <div className="ml-auto flex w-fit flex-col gap-2">
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        disabled={sending}
+                                                        onClick={() =>
+                                                            send(
+                                                                r,
+                                                                'simulation',
+                                                            )
+                                                        }
+                                                    >
+                                                        <MessageCircle className="size-4" />
+                                                        Kirim Simulasi
+                                                    </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        className="bg-emerald-600 hover:bg-emerald-700"
+                                                        disabled={sending}
+                                                        onClick={() =>
+                                                            send(
+                                                                r,
+                                                                'questionnaire',
+                                                            )
+                                                        }
+                                                    >
+                                                        <ClipboardList className="size-4" />
+                                                        Kirim Kuesioner
+                                                    </Button>
+                                                </div>
                                             </td>
                                         </tr>
                                     ))}

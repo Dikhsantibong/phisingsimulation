@@ -4,14 +4,34 @@ import {
     BadgeInfo,
     AlertTriangle,
     CheckCircle,
+    ClipboardList,
+    LockKeyhole,
+    ShieldCheck,
 } from 'lucide-react';
 import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
+
+const privacyPoints = [
+    {
+        icon: LockKeyhole,
+        text: 'Kata sandi dan email atau nomor identitas yang Anda ketik tidak disimpan.',
+    },
+    {
+        icon: ClipboardList,
+        text: 'Kelas dan tindakan yang Anda pilih dicatat.',
+    },
+    {
+        icon: ShieldCheck,
+        text: 'Data hanya untuk penelitian dan identitas Anda dirahasiakan.',
+    },
+];
 
 type ThemeContent = {
     org_name: string;
     warning_note: string;
     scenario_summary: string;
+    cta_primary_label: string;
+    cta_secondary_label: string;
 };
 
 type Props = {
@@ -20,6 +40,9 @@ type Props = {
     keystroke_detected?: boolean;
     isCompleted?: boolean;
     questionnaireUrl?: string | null;
+    alreadyRecorded?: boolean;
+    simulationCompleted: boolean;
+    rejectedFromMessage: boolean;
     content: ThemeContent;
 };
 
@@ -27,11 +50,14 @@ export default function Reveal({
     behavior_status,
     isCompleted,
     questionnaireUrl,
+    alreadyRecorded,
+    simulationCompleted,
+    rejectedFromMessage,
     content,
 }: Props) {
     const [showEdu, setShowEdu] = useState(isCompleted ? true : false);
     const [countdown, setCountdown] = useState<number | null>(
-        !isCompleted && questionnaireUrl ? 8 : null,
+        !isCompleted && questionnaireUrl ? 15 : null,
     );
 
     useEffect(() => {
@@ -56,7 +82,7 @@ export default function Reveal({
 
     if (behavior_status === 'berisiko') {
         resultBox = (
-            <div className="rounded-xl border border-red-200 bg-red-50 p-6 dark:border-red-900/50 dark:bg-red-950/20">
+            <div className="rounded-xl border border-red-200 bg-red-50 p-4 sm:p-5 dark:border-red-900/50 dark:bg-red-950/20">
                 <div className="flex items-center gap-3 text-red-700 dark:text-red-400">
                     <AlertTriangle className="size-6" />
                     <h2 className="text-lg font-bold">Status: Berisiko</h2>
@@ -70,67 +96,122 @@ export default function Reveal({
         );
     } else if (behavior_status === 'waspada') {
         resultBox = (
-            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
                 <div className="flex items-center gap-3 text-emerald-700 dark:text-emerald-400">
                     <CheckCircle className="size-6" />
                     <h2 className="text-lg font-bold">Status: Waspada</h2>
                 </div>
                 <p className="mt-2 text-sm text-emerald-600 dark:text-emerald-300">
-                    Sangat baik! Anda berhasil mengenali situs ini sebagai
-                    halaman mencurigakan dan berhasil menghindarinya.
+                    {rejectedFromMessage
+                        ? 'Sangat baik! Anda menolak ajakan pada pesan tersebut tanpa membuka halaman login atau memasukkan data.'
+                        : 'Sangat baik! Anda berhasil mengenali situs ini sebagai halaman mencurigakan dan berhasil menghindarinya.'}
                 </p>
             </div>
         );
-    } else {
+    } else if (behavior_status === 'netral') {
         resultBox = (
-            <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 dark:border-amber-900/50 dark:bg-amber-950/20">
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 sm:p-5 dark:border-amber-900/50 dark:bg-amber-950/20">
                 <div className="flex items-center gap-3 text-amber-700 dark:text-amber-400">
                     <BadgeInfo className="size-6" />
                     <h2 className="text-lg font-bold">Status: Netral</h2>
                 </div>
                 <p className="mt-2 text-sm text-amber-600 dark:text-amber-300">
                     Anda sempat mengetikkan sesuatu, namun pada akhirnya Anda
-                    menolak atau melaporkan halaman ini. Berhati-hatilah agar
-                    tidak terburu-buru memasukkan data di masa depan.
+                    menolak halaman ini. Berhati-hatilah agar tidak terburu-buru
+                    memasukkan data di masa depan.
+                </p>
+            </div>
+        );
+    } else {
+        resultBox = (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 sm:p-5 dark:border-emerald-900/50 dark:bg-emerald-950/20">
+                <div className="flex items-center gap-3 text-emerald-700 dark:text-emerald-400">
+                    <CheckCircle className="size-6" />
+                    <h2 className="text-lg font-bold">Status: Waspada</h2>
+                </div>
+                <p className="mt-2 text-sm text-emerald-600 dark:text-emerald-300">
+                    Anda tidak mengirim data apa pun pada simulasi ini. Tetap
+                    berhati-hati sebelum memasukkan data di masa depan.
                 </p>
             </div>
         );
     }
 
     return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4 py-10 dark:bg-slate-950">
+        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-3 sm:p-4 sm:py-10 dark:bg-slate-950">
             <Head title="Hasil Simulasi" />
 
-            <div className="w-full max-w-4xl rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-10 dark:border-slate-800 dark:bg-slate-900">
+            <div
+                className={`w-full rounded-3xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 md:p-10 dark:border-slate-800 dark:bg-slate-900 ${showEdu ? 'max-w-4xl' : 'max-w-2xl'}`}
+            >
                 {!showEdu ? (
                     <div className="mx-auto max-w-xl text-center">
-                        <div className="mb-4 flex justify-center">
-                            <div className="flex size-16 items-center justify-center rounded-2xl bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-400">
-                                <ShieldAlert className="size-8" />
+                        <div className="mb-3 flex justify-center sm:mb-4">
+                            <div className="flex size-11 items-center justify-center rounded-2xl bg-blue-100 text-blue-600 sm:size-16 dark:bg-blue-900/50 dark:text-blue-400">
+                                <ShieldAlert className="size-6 sm:size-8" />
                             </div>
                         </div>
-                        <h1 className="mb-2 text-2xl font-bold text-slate-900 dark:text-slate-50">
+                        <h1 className="mb-2 text-xl font-bold text-slate-900 sm:text-2xl dark:text-slate-50">
                             Ini adalah Simulasi Phishing
                         </h1>
-                        <p className="mb-8 text-slate-600 dark:text-slate-400">
-                            Halaman yang baru saja Anda akses bukanlah situs
-                            resmi. Ini adalah bagian dari penelitian untuk
-                            meningkatkan kesadaran keamanan digital.
+                        {alreadyRecorded && (
+                            <p
+                                role="status"
+                                className="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4 text-left text-sm font-medium text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-300"
+                            >
+                                Anda sudah menyelesaikan simulasi ini
+                                sebelumnya. Hasil pertama Anda sudah tersimpan
+                                dan tidak berubah, meskipun kali ini Anda
+                                memilih tindakan yang berbeda.
+                            </p>
+                        )}
+                        <p className="mb-3 text-sm text-balance text-slate-600 sm:mb-6 sm:text-base dark:text-slate-400">
+                            Mohon maaf atas ketidaknyamanannya.{' '}
+                            {rejectedFromMessage
+                                ? 'Pesan tadi bukan dari institusi resmi'
+                                : 'Halaman tadi bukan situs resmi'}
+                            , melainkan bagian dari penelitian Tugas Akhir
+                            tentang kesadaran keamanan informasi siswa.
                         </p>
 
-                        <div className="mb-8 text-left">{resultBox}</div>
+                        <div className="mb-3 rounded-2xl border border-slate-200 bg-slate-50 text-left sm:mb-6 dark:border-slate-800 dark:bg-slate-950/40">
+                            <ul className="space-y-2 p-3 sm:space-y-3 sm:p-5">
+                                {privacyPoints.map(({ icon: Icon, text }) => (
+                                    <li
+                                        key={text}
+                                        className="flex items-center gap-3 text-xs text-slate-700 sm:text-sm dark:text-slate-300"
+                                    >
+                                        <span className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-white text-blue-600 shadow-sm sm:size-9 dark:bg-slate-900 dark:text-blue-400">
+                                            <Icon
+                                                className="size-4"
+                                                aria-hidden="true"
+                                            />
+                                        </span>
+                                        {text}
+                                    </li>
+                                ))}
+                            </ul>
+                            <p className="border-t border-slate-200 px-4 py-2 text-center text-[11px] text-balance text-slate-500 sm:py-3 sm:text-xs dark:border-slate-800 dark:text-slate-400">
+                                Penelitian mahasiswa Jurusan Informatika,
+                                Fakultas Teknik, Universitas Halu Oleo, dengan
+                                izin SMA Negeri 1 Kendari.
+                            </p>
+                        </div>
+
+                        <div className="mb-3 text-left sm:mb-6">
+                            {resultBox}
+                        </div>
 
                         {countdown !== null ? (
-                            <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-center dark:border-blue-800 dark:bg-blue-900/20">
-                                <p className="mb-2 font-medium text-blue-800 dark:text-blue-300">
-                                    Anda akan dialihkan secara otomatis ke
-                                    Kuesioner Penelitian dalam:
-                                </p>
-                                <div className="text-3xl font-bold text-blue-600 dark:text-blue-400">
-                                    {countdown} detik
-                                </div>
-                                <p className="mt-3 text-xs text-blue-600/70 dark:text-blue-400/70">
-                                    Mohon tidak menutup halaman ini.
+                            <div className="rounded-2xl border border-blue-200 bg-blue-50 p-3 text-center sm:p-4 dark:border-blue-800 dark:bg-blue-900/20">
+                                <p className="text-sm font-medium text-blue-800 sm:text-base dark:text-blue-300">
+                                    Anda akan dialihkan otomatis ke Kuesioner
+                                    Penelitian dalam{' '}
+                                    <strong className="text-xl font-bold text-blue-600 dark:text-blue-400">
+                                        {countdown} detik
+                                    </strong>
+                                    . Kami mengharapkan kesediaan Anda untuk
+                                    mengisinya. Mohon tidak menutup halaman ini.
                                 </p>
                             </div>
                         ) : (
@@ -154,8 +235,10 @@ export default function Reveal({
                                         </div>
                                         <div className="text-center sm:text-left">
                                             <h2 className="text-lg font-bold text-emerald-800 dark:text-emerald-300">
-                                                🎉 Terima Kasih! Simulasi &
-                                                Kuesioner Selesai
+                                                🎉 Terima Kasih!{' '}
+                                                {simulationCompleted
+                                                    ? 'Simulasi & Kuesioner Selesai'
+                                                    : 'Kuesioner Selesai'}
                                             </h2>
                                             <p className="mt-1 text-sm text-emerald-600 dark:text-emerald-400">
                                                 Data Anda telah masuk ke dalam
@@ -167,8 +250,18 @@ export default function Reveal({
                                 </div>
                             )}
 
+                            {isCompleted && !simulationCompleted && (
+                                <p className="mb-8 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm font-medium text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/20 dark:text-amber-300">
+                                    Mohon maaf atas ketidaknyamanannya. Pesan
+                                    yang Anda terima sebelumnya adalah simulasi
+                                    phishing untuk penelitian ini.
+                                </p>
+                            )}
+
                             <span className="mb-2 inline-block rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800 dark:bg-blue-900/50 dark:text-blue-300">
-                                Simulasi selesai · debrief & materi
+                                {simulationCompleted
+                                    ? 'Simulasi selesai · debrief & materi'
+                                    : 'Debrief & materi'}
                             </span>
                             <h1 className="text-3xl font-bold tracking-tight text-slate-900 dark:text-slate-50">
                                 Edukasi Phishing
@@ -206,9 +299,11 @@ export default function Reveal({
                                                 Dua tombol
                                             </strong>{' '}
                                             — Anda dihadapkan pada pilihan
-                                            Verifikasi (login palsu) vs Tolak.
-                                            Di dunia nyata, selalu hubungi
-                                            institusi secara langsung.
+                                            &ldquo;{content.cta_primary_label}
+                                            &rdquo; (login palsu) atau &ldquo;
+                                            {content.cta_secondary_label}
+                                            &rdquo;. Di dunia nyata, selalu
+                                            hubungi institusi secara langsung.
                                         </li>
                                     </ul>
                                 </section>
@@ -218,10 +313,12 @@ export default function Reveal({
                                         Pernyataan Etika
                                     </h2>
                                     <p className="text-xs text-blue-800 dark:text-blue-400">
-                                        Ini simulasi edukatif penelitian. Tidak
-                                        ada data pribadi diambil; tujuan
-                                        meningkatkan kesadaran digital tanpa
-                                        menyalahkan siapa pun.
+                                        Ini simulasi edukatif penelitian. Sistem
+                                        tidak pernah menyimpan kata sandi maupun
+                                        email atau nomor identitas yang diketik
+                                        responden. Tujuannya meningkatkan
+                                        kesadaran digital tanpa menyalahkan
+                                        siapa pun.
                                     </p>
                                 </div>
                             </aside>

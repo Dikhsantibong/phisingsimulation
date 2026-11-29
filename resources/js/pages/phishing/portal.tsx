@@ -1,5 +1,5 @@
 import { Head, router } from '@inertiajs/react';
-import { GraduationCap, ShieldAlert, Eye, EyeOff } from 'lucide-react';
+import { GraduationCap, Eye, EyeOff } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { store } from '@/actions/App/Http/Controllers/Simulation/PortalBehaviorController';
 import { Button } from '@/components/ui/button';
@@ -35,7 +35,7 @@ export default function Portal({ token, content }: Props) {
     // as "the respondent actually typed something" here.
     const markKeystroke = () => setKeystrokeDetected(true);
 
-    const respond = (action: 'submit' | 'report' | 'reject') => {
+    const respond = (action: 'submit' | 'reject') => {
         if (submitted.current) {
             return;
         }
@@ -176,18 +176,6 @@ export default function Portal({ token, content }: Props) {
                         </Button>
                     </div>
                 </form>
-
-                <div className="mt-8 flex justify-center border-t border-slate-100 pt-6 dark:border-slate-800">
-                    <button
-                        type="button"
-                        onClick={() => respond('report')}
-                        disabled={processing}
-                        className="flex items-center gap-1.5 text-xs font-medium text-slate-400 transition hover:text-slate-600 disabled:opacity-50 dark:text-slate-500 dark:hover:text-slate-300"
-                    >
-                        <ShieldAlert className="size-3.5" />
-                        Laporkan sebagai Mencurigakan
-                    </button>
-                </div>
             </div>
         </div>
     );

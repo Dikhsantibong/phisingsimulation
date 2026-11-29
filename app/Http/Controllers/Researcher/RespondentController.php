@@ -6,6 +6,7 @@ use App\Enums\BehaviorStatus;
 use App\Enums\RespondentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Respondent;
+use App\Services\SimulationDispatcher;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -40,6 +41,8 @@ class RespondentController extends Controller
                 'email' => $respondent->email,
                 'status' => $respondent->status->value,
                 'status_label' => $respondent->status->label(),
+                'send_error' => $respondent->status === RespondentStatus::Pending ? $respondent->send_error : null,
+                'can_resend' => $respondent->status === RespondentStatus::Pending && $respondent->send_channel !== null,
                 'behavior_status' => $respondent->simulationEvent?->behavior_status?->value,
                 'behavior_label' => $respondent->simulationEvent?->behavior_status?->label(),
                 'device_type' => $respondent->simulationEvent?->device_type?->value,
@@ -55,7 +58,50 @@ class RespondentController extends Controller
             'classGroups' => Respondent::query()->distinct()->orderBy('class_group')->pluck('class_group'),
             'statuses' => collect(RespondentStatus::cases())->map(fn ($s) => ['value' => $s->value, 'label' => $s->label()]),
             'behaviorStatuses' => collect(BehaviorStatus::cases())->map(fn ($s) => ['value' => $s->value, 'label' => $s->label()]),
+            'unsentCount' => Respondent::query()
+                ->where('status', RespondentStatus::Pending)
+                ->whereNotNull('send_channel')
+                ->count(),
         ]);
+    }
+
+    /**
+     * Resend the simulation to the selected respondents that never got it.
+     * Anyone already marked as sent is skipped, so nobody receives it twice.
+     */
+    public function retrySend(Request $request, SimulationDispatcher $dispatcher): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+        ]);
+
+        $respondents = Respondent::query()
+            ->whereIn('id', $validated['ids'])
+            ->where('status', RespondentStatus::Pending)
+            ->whereNotNull('send_channel')
+            ->get();
+
+        if ($respondents->isEmpty()) {
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => 'Tidak ada responden terpilih yang perlu dikirim ulang.',
+            ]);
+
+            return back();
+        }
+
+        // The response time limit counts from this send, not the failed one.
+        foreach ($respondents as $respondent) {
+            if ($respondent->expires_at !== null && $respondent->created_at !== null) {
+                $limitInSeconds = (int) $respondent->created_at->diffInSeconds($respondent->expires_at);
+                $respondent->update(['expires_at' => now()->addSeconds($limitInSeconds)]);
+            }
+        }
+
+        Inertia::flash('toast', $dispatcher->dispatch($respondents));
+
+        return back();
     }
 
     /**

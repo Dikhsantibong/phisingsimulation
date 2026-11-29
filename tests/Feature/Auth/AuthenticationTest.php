@@ -6,6 +6,7 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
@@ -63,6 +64,43 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertGuest();
+    }
+
+    public function test_a_researcher_with_a_research_key_can_authenticate()
+    {
+        $user = User::factory()->withResearchKey('kunci-riset')->create();
+
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+            'research_key' => 'kunci-riset',
+        ])->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertAuthenticatedAs($user);
+    }
+
+    #[DataProvider('failedLogins')]
+    public function test_every_failed_login_shows_the_same_message(array $credentials)
+    {
+        User::factory()->withResearchKey('kunci-riset')->create(['email' => 'peneliti@example.com']);
+
+        $this->post(route('login.store'), $credentials)
+            ->assertSessionHasErrors(['email' => 'Email, kata sandi, atau research key salah'])
+            ->assertSessionDoesntHaveErrors(['password', 'research_key']);
+
+        $this->assertGuest();
+    }
+
+    public static function failedLogins(): array
+    {
+        $valid = ['email' => 'peneliti@example.com', 'password' => 'password', 'research_key' => 'kunci-riset'];
+
+        return [
+            'unknown email' => [[...$valid, 'email' => 'lain@example.com']],
+            'wrong password' => [[...$valid, 'password' => 'wrong-password']],
+            'wrong research key' => [[...$valid, 'research_key' => 'kunci-salah']],
+            'missing research key' => [[...$valid, 'research_key' => '']],
+        ];
     }
 
     public function test_users_can_logout()

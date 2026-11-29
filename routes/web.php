@@ -70,6 +70,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('respondents', [RespondentController::class, 'index'])->name('respondents.index');
     Route::delete('respondents/bulk-destroy', [RespondentController::class, 'bulkDestroy'])->name('respondents.bulk-destroy');
     Route::delete('respondents/{respondent}', [RespondentController::class, 'destroy'])->name('respondents.destroy');
+    Route::post('respondents/retry-send', [RespondentController::class, 'retrySend'])->name('respondents.retry-send');
 
     Route::get('send-simulation', [SendSimulationController::class, 'create'])->name('send-simulation.create');
     Route::post('send-simulation', [SendSimulationController::class, 'store'])->name('send-simulation.store');

@@ -70,7 +70,11 @@ export default function Welcome() {
                                     Masuk Panel Peneliti
                                 </Link>
                             </Button>
-                            <Button asChild variant="outline" className="border-primary/20 text-primary hover:bg-primary/5">
+                            <Button
+                                asChild
+                                variant="outline"
+                                className="border-primary/20 text-primary hover:bg-primary/5"
+                            >
                                 <a href="#metode">Pelajari Metode</a>
                             </Button>
                         </div>
@@ -78,7 +82,8 @@ export default function Welcome() {
                         <p className="mt-6 text-sm text-muted-foreground">
                             Simulasi edukatif dengan izin institusional — bukan
                             serangan nyata. Sistem tidak pernah menyimpan kata
-                            sandi atau data yang diketik responden.
+                            sandi maupun email atau nomor identitas yang diketik
+                            responden.
                         </p>
                     </div>
 
@@ -124,9 +129,9 @@ export default function Welcome() {
                                 </h3>
                                 <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">
                                     Mengukur perilaku aktual: apakah responden
-                                    mengklik, mengisi, atau justru melaporkan
-                                    email mencurigakan — beserta metadata
-                                    perangkat dan waktu respons.
+                                    mengklik, mengisi, atau justru menolak email
+                                    mencurigakan — beserta metadata perangkat
+                                    dan waktu respons.
                                 </p>
                             </div>
                             <div className="rounded-xl border border-border bg-card p-5">
