@@ -287,8 +287,8 @@
       "_wayfinder-Dp7PqxvV.js"
     ]
   },
-  "_reminders-ChSQUrrW.js": {
-    "file": "assets/reminders-ChSQUrrW.js",
+  "_reminders-DkmPfz0H.js": {
+    "file": "assets/reminders-DkmPfz0H.js",
     "name": "reminders",
     "imports": [
       "_wayfinder-Dp7PqxvV.js"
@@ -438,7 +438,7 @@
     "isEntry": true
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-CO82fM6o.js",
+    "file": "assets/app-B0vDXgg0.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -461,7 +461,7 @@
       "_routes--dF3VN8g.js",
       "_profile-uNtLFEsD.js",
       "_campaigns-BCZL8-IK.js",
-      "_reminders-ChSQUrrW.js",
+      "_reminders-DkmPfz0H.js",
       "_heading-C7Ra8pHN.js",
       "_appearance-B6s7A8vg.js",
       "_security-ZZC6IP8e.js"
@@ -677,7 +677,7 @@
     ]
   },
   "resources/js/pages/phishing/portal.tsx": {
-    "file": "assets/portal-Eyu1XNoV.js",
+    "file": "assets/portal-C9jwyKm3.js",
     "name": "portal",
     "src": "resources/js/pages/phishing/portal.tsx",
     "isDynamicEntry": true,
@@ -709,7 +709,7 @@
     ]
   },
   "resources/js/pages/reminders/index.tsx": {
-    "file": "assets/reminders-DHYw9ZsL.js",
+    "file": "assets/reminders-CjP1VJGD.js",
     "name": "reminders",
     "src": "resources/js/pages/reminders/index.tsx",
     "isDynamicEntry": true,
@@ -719,7 +719,7 @@
       "_button-B6_9E648.js",
       "_clipboard-list-2QSRF_yl.js",
       "_trash-2-D1wQJSoA.js",
-      "_reminders-ChSQUrrW.js",
+      "_reminders-DkmPfz0H.js",
       "_badge-CBtJQEx9.js",
       "_card-WmsNS-GT.js"
     ]

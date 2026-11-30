@@ -53,6 +53,15 @@ Route::middleware('throttle:30,1')->group(function () {
 });
 
 /*
+| Sent by the portal itself once it is on screen. It has its own counter so it
+| does not use up the allowance above, which students on one school network
+| share.
+*/
+Route::post('/s/{respondent:session_token}/opened', [SimulationAccessController::class, 'opened'])
+    ->middleware('throttle:120,1,portal-opened')
+    ->name('simulation.opened');
+
+/*
 |--------------------------------------------------------------------------
 | Tally questionnaire webhook (server-to-server, CSRF-excluded)
 |--------------------------------------------------------------------------
@@ -83,6 +92,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
     Route::get('reminders', [ReminderController::class, 'index'])->name('reminders.index');
     Route::delete('reminders/bulk-destroy', [ReminderController::class, 'bulkDestroy'])->name('reminders.bulk-destroy');
+    Route::post('reminders/bulk-wa', [ReminderController::class, 'bulkSend'])->name('reminders.bulk-wa');
     Route::delete('reminders/{reminder}', [ReminderController::class, 'destroy'])->name('reminders.destroy');
     Route::post('reminders/{reminder}/wa', SendWAReminderController::class)->name('reminders.wa');
 

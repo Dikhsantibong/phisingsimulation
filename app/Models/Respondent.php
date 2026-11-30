@@ -29,6 +29,8 @@ use Illuminate\Support\Carbon;
  * @property RespondentStatus $status
  * @property Carbon|null $expires_at
  * @property string|null $send_error
+ * @property int $simulation_resend_count
+ * @property int $questionnaire_send_count
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read SimulationCampaign|null $campaign
@@ -64,6 +66,8 @@ class Respondent extends Model
             'theme' => SimulationTheme::class,
             'send_channel' => SendChannel::class,
             'expires_at' => 'datetime',
+            'simulation_resend_count' => 'integer',
+            'questionnaire_send_count' => 'integer',
         ];
     }
 

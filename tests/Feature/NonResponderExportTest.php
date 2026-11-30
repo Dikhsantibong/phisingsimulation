@@ -77,6 +77,7 @@ class NonResponderExportTest extends TestCase
         $respondent->simulationEvent()->create(['sent_at' => now()]);
 
         $this->get(route('simulation.access', ['respondent' => $respondent->session_token]))->assertOk();
+        $this->post(route('simulation.opened', ['respondent' => $respondent->session_token]))->assertNoContent();
 
         return $respondent;
     }

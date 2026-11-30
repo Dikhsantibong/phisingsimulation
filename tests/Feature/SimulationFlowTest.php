@@ -20,12 +20,13 @@ class SimulationFlowTest extends TestCase
     {
         $respondent = Respondent::factory()->sent()->create();
 
-        $response = $this->get(
-            route('simulation.access', ['respondent' => $respondent->session_token]),
+        $response = $this->post(
+            route('simulation.opened', ['respondent' => $respondent->session_token]),
+            [],
             ['User-Agent' => 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605 Safari/604'],
         );
 
-        $response->assertOk();
+        $response->assertNoContent();
 
         $event = $respondent->simulationEvent()->first();
         $this->assertNotNull($event->first_access_at);
@@ -39,7 +40,7 @@ class SimulationFlowTest extends TestCase
     {
         $respondent = Respondent::factory()->sent()->create();
 
-        $this->get(route('simulation.access', ['respondent' => $respondent->session_token]));
+        $this->post(route('simulation.opened', ['respondent' => $respondent->session_token]));
 
         $event = $respondent->simulationEvent()->first();
         $this->assertNotNull($event->ip_hash);

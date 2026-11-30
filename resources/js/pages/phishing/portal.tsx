@@ -1,7 +1,8 @@
-import { Head, router } from '@inertiajs/react';
+import { Head, router, useHttp } from '@inertiajs/react';
 import { GraduationCap, Eye, EyeOff } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { store } from '@/actions/App/Http/Controllers/Simulation/PortalBehaviorController';
+import { opened } from '@/actions/App/Http/Controllers/Simulation/SimulationAccessController';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,6 +30,30 @@ export default function Portal({ token, content }: Props) {
     const [kelasLocked, setKelasLocked] = useState(true);
     const [passwordLocked, setPasswordLocked] = useState(true);
     const submitted = useRef(false);
+    const openReported = useRef(false);
+    const { post: postOpened } = useHttp({});
+
+    // The server counts an access only when this runs, so that link previews
+    // fetched by chat apps are not mistaken for the respondent opening it.
+    useEffect(() => {
+        const reportOpened = () => {
+            if (
+                openReported.current ||
+                document.visibilityState !== 'visible'
+            ) {
+                return;
+            }
+
+            openReported.current = true;
+            postOpened(opened.url({ respondent: token }));
+        };
+
+        reportOpened();
+        document.addEventListener('visibilitychange', reportOpened);
+
+        return () =>
+            document.removeEventListener('visibilitychange', reportOpened);
+    }, [postOpened, token]);
 
     // Browser/password-manager autofill never dispatches real keyboard
     // events, only a synthetic `input`/`change` — so only onKeyDown counts

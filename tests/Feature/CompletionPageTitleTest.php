@@ -78,7 +78,7 @@ class CompletionPageTitleTest extends TestCase
 
         match ($action) {
             'none' => null,
-            'opened' => $this->get(route('simulation.access', $token)),
+            'opened' => $this->post(route('simulation.opened', $token)),
             'reject_email' => $this->get(route('simulation.access', [...$token, 'action' => 'reject'])),
             default => $this->post(route('simulation.behavior', $token), ['action' => $action, 'keystroke_detected' => false]),
         };

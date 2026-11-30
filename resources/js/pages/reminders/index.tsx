@@ -5,7 +5,12 @@ import Swal from 'sweetalert2';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { bulkDestroy, index as remindersIndex, wa } from '@/routes/reminders';
+import {
+    bulkDestroy,
+    bulkWa,
+    index as remindersIndex,
+    wa,
+} from '@/routes/reminders';
 
 type ReminderTypeValue =
     | 'simulasi_diabaikan'
@@ -24,8 +29,10 @@ type Reminder = {
     scheduled_at: string;
     sent_at: string | null;
     followed_up_at: string | null;
-    simulation_resent_at: string | null;
-    questionnaire_sent_at: string | null;
+    simulation_resend_count: number;
+    questionnaire_send_count: number;
+    last_simulation_resent_at: string | null;
+    last_questionnaire_sent_at: string | null;
 };
 
 type MessageKind = 'simulation' | 'questionnaire';
@@ -49,6 +56,23 @@ function fmt(iso: string | null): string {
         dateStyle: 'short',
         timeStyle: 'short',
     });
+}
+
+const messageKinds: Record<MessageKind, string> = {
+    simulation: 'Simulasi',
+    questionnaire: 'Kuesioner',
+};
+
+function sendHistory(reminder: Reminder, kind: MessageKind) {
+    return kind === 'simulation'
+        ? {
+              count: reminder.simulation_resend_count,
+              lastSentAt: reminder.last_simulation_resent_at,
+          }
+        : {
+              count: reminder.questionnaire_send_count,
+              lastSentAt: reminder.last_questionnaire_sent_at,
+          };
 }
 
 const typeBadgeClass: Record<ReminderTypeValue, string> = {
@@ -78,18 +102,16 @@ export default function RemindersIndex({ reminders }: Props) {
 
     const send = (reminder: Reminder, kind: MessageKind) => {
         const { title, text } = messageOptions[kind];
-        const lastSentAt =
-            kind === 'simulation'
-                ? reminder.simulation_resent_at
-                : reminder.questionnaire_sent_at;
+        const { count, lastSentAt } = sendHistory(reminder, kind);
         const isDark = document.documentElement.classList.contains('dark');
 
         Swal.fire({
             title,
-            text: lastSentAt
-                ? `${text} Pesan ini sudah pernah dikirim dari halaman ini pada ${fmt(lastSentAt)}.`
-                : text,
-            icon: lastSentAt ? 'warning' : 'question',
+            text:
+                count > 0
+                    ? `${text} Pesan ini sudah dikirim ${count} kali dari halaman ini, terakhir pada ${fmt(lastSentAt)}.`
+                    : text,
+            icon: count > 0 ? 'warning' : 'question',
             showCancelButton: true,
             background: isDark ? '#18181b' : '#ffffff',
             color: isDark ? '#f8fafc' : '#0f172a',
@@ -125,6 +147,69 @@ export default function RemindersIndex({ reminders }: Props) {
         setSelectedIds((prev) =>
             prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
         );
+    };
+
+    const selectedReminders = reminders.data.filter((r) =>
+        selectedIds.includes(r.id),
+    );
+
+    const postSelected = (rows: Reminder[], kind: MessageKind) => {
+        router.post(
+            bulkWa.url(),
+            { ids: rows.map((r) => r.id), message: kind },
+            {
+                preserveScroll: true,
+                onStart: () => setSending(true),
+                onSuccess: () => setSelectedIds([]),
+                onFinish: () => setSending(false),
+            },
+        );
+    };
+
+    const sendSelected = (kind: MessageKind) => {
+        const { title, text } = messageOptions[kind];
+        const unsentRows = selectedReminders.filter(
+            (r) => sendHistory(r, kind).count === 0,
+        );
+        // One person can appear in several rows but only gets one message.
+        const recipients = new Set(selectedReminders.map((r) => r.token)).size;
+        const unsent = new Set(unsentRows.map((r) => r.token)).size;
+        const alreadySent = recipients - unsent;
+        const isMixed = alreadySent > 0 && unsent > 0;
+        const isDark = document.documentElement.classList.contains('dark');
+
+        let history = '';
+
+        if (isMixed) {
+            history = ` ${alreadySent} di antaranya sudah pernah dikirimi pesan ini dari halaman ini, ${unsent} belum.`;
+        } else if (alreadySent > 0) {
+            history =
+                ' Semuanya sudah pernah dikirimi pesan ini dari halaman ini.';
+        }
+
+        Swal.fire({
+            title: `${title.replace('?', '')} ke ${recipients} Responden?`,
+            text: `${text}${history}`,
+            icon: alreadySent > 0 ? 'warning' : 'question',
+            showCancelButton: true,
+            showDenyButton: isMixed,
+            background: isDark ? '#18181b' : '#ffffff',
+            color: isDark ? '#f8fafc' : '#0f172a',
+            confirmButtonColor: '#059669',
+            denyButtonColor: '#d97706',
+            cancelButtonColor: isDark ? '#334155' : '#64748b',
+            confirmButtonText: isMixed
+                ? `Kirim yang belum saja (${unsent})`
+                : 'Ya, Kirim',
+            denyButtonText: `Kirim ke semua (${recipients})`,
+            cancelButtonText: 'Batal',
+        }).then((res) => {
+            if (res.isConfirmed) {
+                postSelected(isMixed ? unsentRows : selectedReminders, kind);
+            } else if (res.isDenied) {
+                postSelected(selectedReminders, kind);
+            }
+        });
     };
 
     const confirmAndDelete = (
@@ -174,18 +259,41 @@ export default function RemindersIndex({ reminders }: Props) {
                 </p>
 
                 {selectedIds.length > 0 && (
-                    <div className="flex items-center justify-between rounded-lg border border-red-200 bg-red-50 px-4 py-2 text-sm dark:border-red-900/50 dark:bg-red-950/20">
-                        <span className="text-red-700 dark:text-red-400">
-                            {selectedIds.length} reminder dipilih
+                    <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/50 px-4 py-2 text-sm">
+                        <span className="font-medium">
+                            {sending
+                                ? 'Sedang mengirim, mohon tunggu…'
+                                : `${selectedIds.length} reminder dipilih`}
                         </span>
-                        <Button
-                            variant="destructive"
-                            size="sm"
-                            onClick={deleteSelected}
-                        >
-                            <Trash2 className="size-4" />
-                            Hapus yang Dipilih
-                        </Button>
+                        <div className="flex flex-wrap gap-2">
+                            <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={sending}
+                                onClick={() => sendSelected('simulation')}
+                            >
+                                <MessageCircle className="size-4" />
+                                Kirim Simulasi
+                            </Button>
+                            <Button
+                                size="sm"
+                                className="bg-emerald-600 hover:bg-emerald-700"
+                                disabled={sending}
+                                onClick={() => sendSelected('questionnaire')}
+                            >
+                                <ClipboardList className="size-4" />
+                                Kirim Kuesioner
+                            </Button>
+                            <Button
+                                variant="destructive"
+                                size="sm"
+                                disabled={sending}
+                                onClick={deleteSelected}
+                            >
+                                <Trash2 className="size-4" />
+                                Hapus yang Dipilih
+                            </Button>
+                        </div>
                     </div>
                 )}
 
@@ -280,24 +388,32 @@ export default function RemindersIndex({ reminders }: Props) {
                                                 )}
                                             </td>
                                             <td className="space-y-1 p-3">
-                                                {r.simulation_resent_at && (
-                                                    <Badge className="flex w-fit bg-emerald-600">
-                                                        Simulasi{' '}
-                                                        {fmt(
-                                                            r.simulation_resent_at,
-                                                        )}
-                                                    </Badge>
-                                                )}
-                                                {r.questionnaire_sent_at && (
-                                                    <Badge className="flex w-fit bg-emerald-600">
-                                                        Kuesioner{' '}
-                                                        {fmt(
-                                                            r.questionnaire_sent_at,
-                                                        )}
-                                                    </Badge>
-                                                )}
-                                                {!r.simulation_resent_at &&
-                                                    !r.questionnaire_sent_at &&
+                                                {(
+                                                    [
+                                                        'simulation',
+                                                        'questionnaire',
+                                                    ] as const
+                                                ).map((kind) => {
+                                                    const {
+                                                        count,
+                                                        lastSentAt,
+                                                    } = sendHistory(r, kind);
+
+                                                    return (
+                                                        count > 0 && (
+                                                            <Badge
+                                                                key={kind}
+                                                                className="flex w-fit bg-emerald-600"
+                                                            >
+                                                                {`${messageKinds[kind]} ${count}× · ${fmt(lastSentAt)}`}
+                                                            </Badge>
+                                                        )
+                                                    );
+                                                })}
+                                                {r.simulation_resend_count ===
+                                                    0 &&
+                                                    r.questionnaire_send_count ===
+                                                        0 &&
                                                     (r.followed_up_at ? (
                                                         <Badge className="bg-emerald-600">
                                                             {fmt(

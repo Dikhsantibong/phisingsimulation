@@ -6,8 +6,10 @@ use App\Enums\ReminderType;
 use App\Enums\RespondentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ReminderLog;
+use App\Services\ReminderMessageSender;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -46,7 +48,13 @@ class ReminderController extends Controller
                             });
                     });
             })
-            ->with('respondent')
+            // Send history belongs to the person, not the row: it has to
+            // survive a row being replaced by the next reminder type.
+            ->with(['respondent' => fn ($query) => $query
+                ->withMax(['reminderLogs as last_simulation_resent_at' => fn ($logs) => $logs->withTrashed()], 'simulation_resent_at')
+                ->withMax(['reminderLogs as last_questionnaire_sent_at' => fn ($logs) => $logs->withTrashed()], 'questionnaire_sent_at')
+                ->withCasts(['last_simulation_resent_at' => 'datetime', 'last_questionnaire_sent_at' => 'datetime']),
+            ])
             ->latest('scheduled_at')
             ->paginate(20)
             ->through(fn (ReminderLog $reminder) => [
@@ -60,13 +68,70 @@ class ReminderController extends Controller
                 'scheduled_at' => $reminder->scheduled_at->toIso8601String(),
                 'sent_at' => $reminder->sent_at?->toIso8601String(),
                 'followed_up_at' => $reminder->followed_up_at?->toIso8601String(),
-                'simulation_resent_at' => $reminder->simulation_resent_at?->toIso8601String(),
-                'questionnaire_sent_at' => $reminder->questionnaire_sent_at?->toIso8601String(),
+                'simulation_resend_count' => $reminder->respondent->simulation_resend_count,
+                'questionnaire_send_count' => $reminder->respondent->questionnaire_send_count,
+                'last_simulation_resent_at' => $reminder->respondent->getAttribute('last_simulation_resent_at')?->toIso8601String(),
+                'last_questionnaire_sent_at' => $reminder->respondent->getAttribute('last_questionnaire_sent_at')?->toIso8601String(),
             ]);
 
         return Inertia::render('reminders/index', [
             'reminders' => $reminders,
         ]);
+    }
+
+    /**
+     * Send the same kind of message to every selected reminder. A respondent
+     * selected through several rows receives it once, and one failure does
+     * not stop the others.
+     */
+    public function bulkSend(Request $request, ReminderMessageSender $sender): RedirectResponse
+    {
+        $validated = $request->validate([
+            'ids' => ['required', 'array', 'min:1'],
+            'ids.*' => ['integer'],
+            'message' => ['required', Rule::in(array_keys(ReminderMessageSender::LABELS))],
+        ]);
+
+        // Every message is sent inside this one request.
+        set_time_limit(0);
+        ignore_user_abort(true);
+
+        $remindersPerRespondent = ReminderLog::query()
+            ->with('respondent')
+            ->whereIn('id', $validated['ids'])
+            ->get()
+            ->groupBy('respondent_id');
+
+        $sent = 0;
+        $failures = [];
+
+        foreach ($remindersPerRespondent as $reminders) {
+            $respondent = $reminders->firstOrFail()->respondent;
+            $error = $sender->send($respondent, $validated['message']);
+
+            if ($error !== null) {
+                $failures[] = ($respondent->name ?? $respondent->email ?? $respondent->whatsapp_number ?? 'Responden').": {$error}";
+
+                continue;
+            }
+
+            $reminders->each->markFollowedUp($validated['message']);
+            $sent++;
+        }
+
+        $label = ReminderMessageSender::LABELS[$validated['message']];
+        $message = "Pesan {$label} terkirim ke {$sent} responden.";
+
+        if ($failures !== []) {
+            $shown = implode(' | ', array_slice($failures, 0, 3));
+            $hidden = count($failures) - 3;
+            $message = "Pesan {$label}: {$sent} terkirim, ".count($failures)." gagal. {$shown}"
+                .($hidden > 0 ? " | dan {$hidden} lainnya." : '');
+        }
+
+        Inertia::flash('toast', ['type' => $failures === [] ? 'success' : 'error', 'message' => $message]);
+
+        return back();
     }
 
     /**

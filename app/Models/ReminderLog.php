@@ -56,6 +56,20 @@ class ReminderLog extends Model
     }
 
     /**
+     * Mark the reminder as followed up with the given WhatsApp message.
+     *
+     * @param  'simulation'|'questionnaire'  $kind
+     */
+    public function markFollowedUp(string $kind): void
+    {
+        $this->update([
+            'followed_up_at' => now(),
+            'sent_at' => now(),
+            $kind === 'simulation' ? 'simulation_resent_at' : 'questionnaire_sent_at' => now(),
+        ]);
+    }
+
+    /**
      * @return BelongsTo<Respondent, $this>
      */
     public function respondent(): BelongsTo
