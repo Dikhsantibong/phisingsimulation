@@ -28,6 +28,7 @@ use Illuminate\Support\Carbon;
  * @property SendChannel|null $send_channel
  * @property RespondentStatus $status
  * @property Carbon|null $expires_at
+ * @property int|null $response_limit_minutes
  * @property string|null $send_error
  * @property int $simulation_resend_count
  * @property int $questionnaire_send_count
@@ -38,7 +39,7 @@ use Illuminate\Support\Carbon;
  * @property-read QuestionnaireResult|null $questionnaireResult
  * @property-read Collection<int, ReminderLog> $reminderLogs
  */
-#[Fillable(['campaign_id', 'session_token', 'theme', 'class_group', 'name', 'email', 'whatsapp_number', 'send_channel', 'status', 'expires_at', 'send_error'])]
+#[Fillable(['campaign_id', 'session_token', 'theme', 'class_group', 'name', 'email', 'whatsapp_number', 'send_channel', 'status', 'expires_at', 'response_limit_minutes', 'send_error'])]
 class Respondent extends Model
 {
     /** @use HasFactory<RespondentFactory> */
@@ -66,6 +67,7 @@ class Respondent extends Model
             'theme' => SimulationTheme::class,
             'send_channel' => SendChannel::class,
             'expires_at' => 'datetime',
+            'response_limit_minutes' => 'integer',
             'simulation_resend_count' => 'integer',
             'questionnaire_send_count' => 'integer',
         ];
@@ -89,6 +91,21 @@ class Respondent extends Model
         $campaignTheme = $this->campaign?->theme;
 
         return $this->theme ?? $campaignTheme ?? SimulationTheme::Elearning;
+    }
+
+    /**
+     * How long this respondent was given to respond, or null without a time
+     * limit. Rows created without a stored length fall back to the gap between
+     * creation and deadline, which only holds while the deadline never moved.
+     */
+    public function responseLimitMinutes(): ?int
+    {
+        if ($this->expires_at === null) {
+            return null;
+        }
+
+        return $this->response_limit_minutes
+            ?? max(0, (int) round(($this->created_at?->diffInSeconds($this->expires_at) ?? 0) / 60));
     }
 
     /**

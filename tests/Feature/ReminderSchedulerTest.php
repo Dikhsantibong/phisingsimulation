@@ -217,6 +217,31 @@ class ReminderSchedulerTest extends TestCase
         );
     }
 
+    /**
+     * After a failed send is resent, the deadline sits far from the creation
+     * time; the early notice must still follow the chosen limit.
+     */
+    public function test_the_early_notice_follows_the_chosen_limit_after_a_later_resend(): void
+    {
+        $respondent = Respondent::factory()->create([
+            'status' => RespondentStatus::CompletedBehavior,
+            'created_at' => now()->subHours(2),
+            'expires_at' => now()->subMinute(),
+            'response_limit_minutes' => 5,
+        ]);
+        SimulationEvent::factory()->for($respondent)->create([
+            'sent_at' => now()->subMinutes(6),
+            'response_at' => now()->subMinutes(5)->subSecond(),
+        ]);
+
+        app(ReminderScheduler::class)->run();
+
+        $this->assertSame(
+            1,
+            $respondent->reminderLogs()->where('reminder_type', ReminderType::KuesionerBelumSelesai)->count(),
+        );
+    }
+
     public function test_no_final_notice_is_scheduled_without_an_original_deadline(): void
     {
         config()->set('services.simulation.questionnaire_after_hours', 24);

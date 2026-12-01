@@ -1,4 +1,4 @@
-import { Head, Link, router } from '@inertiajs/react';
+import { Head, Link, router, usePoll } from '@inertiajs/react';
 import { ClipboardList, MessageCircle, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import Swal from 'sweetalert2';
@@ -97,8 +97,26 @@ const messageOptions: Record<MessageKind, { title: string; text: string }> = {
     },
 };
 
+const REFRESH_INTERVAL_MS = 30_000;
+
 export default function RemindersIndex({ reminders }: Props) {
     const [sending, setSending] = useState(false);
+
+    // Each refresh also reaches the server's reminder check, so new rows show
+    // up while the page stays open.
+    const polling = usePoll(REFRESH_INTERVAL_MS, { only: ['reminders'] });
+
+    // A refresh during a send could consume the result message meant for it.
+    const trackSending = {
+        onStart: () => {
+            polling.stop();
+            setSending(true);
+        },
+        onFinish: () => {
+            setSending(false);
+            polling.start();
+        },
+    };
 
     const send = (reminder: Reminder, kind: MessageKind) => {
         const { title, text } = messageOptions[kind];
@@ -124,11 +142,7 @@ export default function RemindersIndex({ reminders }: Props) {
                 router.post(
                     wa.url({ reminder: reminder.id }),
                     { message: kind },
-                    {
-                        preserveScroll: true,
-                        onStart: () => setSending(true),
-                        onFinish: () => setSending(false),
-                    },
+                    { preserveScroll: true, ...trackSending },
                 );
             }
         });
@@ -149,6 +163,7 @@ export default function RemindersIndex({ reminders }: Props) {
         );
     };
 
+    // Only rows still listed count: a refresh can remove a selected one.
     const selectedReminders = reminders.data.filter((r) =>
         selectedIds.includes(r.id),
     );
@@ -159,9 +174,8 @@ export default function RemindersIndex({ reminders }: Props) {
             { ids: rows.map((r) => r.id), message: kind },
             {
                 preserveScroll: true,
-                onStart: () => setSending(true),
                 onSuccess: () => setSelectedIds([]),
-                onFinish: () => setSending(false),
+                ...trackSending,
             },
         );
     };
@@ -239,11 +253,11 @@ export default function RemindersIndex({ reminders }: Props) {
 
     const deleteSelected = () => {
         confirmAndDelete(
-            `Hapus ${selectedIds.length} Reminder?`,
+            `Hapus ${selectedReminders.length} Reminder?`,
             'Entri reminder yang dipilih akan dihapus. Jika kondisinya masih berlaku, reminder bisa muncul lagi nanti.',
             () =>
                 router.delete(bulkDestroy.url(), {
-                    data: { ids: selectedIds },
+                    data: { ids: selectedReminders.map((r) => r.id) },
                     onSuccess: () => setSelectedIds([]),
                 }),
         );
@@ -258,12 +272,12 @@ export default function RemindersIndex({ reminders }: Props) {
                     daftar ini — tidak perlu ditandai manual.
                 </p>
 
-                {selectedIds.length > 0 && (
+                {selectedReminders.length > 0 && (
                     <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/50 px-4 py-2 text-sm">
                         <span className="font-medium">
                             {sending
                                 ? 'Sedang mengirim, mohon tunggu…'
-                                : `${selectedIds.length} reminder dipilih`}
+                                : `${selectedReminders.length} reminder dipilih`}
                         </span>
                         <div className="flex flex-wrap gap-2">
                             <Button

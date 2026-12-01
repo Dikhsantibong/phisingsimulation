@@ -215,11 +215,10 @@ class ReminderScheduler
             return false;
         }
 
-        if ($respondent->expires_at && $event->sent_at) {
-            // Original duration in minutes, from created_at rather than
-            // sent_at so queue delay never shrinks it.
-            $originalDuration = $respondent->created_at->diffInMinutes($respondent->expires_at);
-            $bufferMinutes = $originalDuration >= 60 ? 10 : $originalDuration;
+        $limitMinutes = $respondent->responseLimitMinutes();
+
+        if ($limitMinutes !== null && $event->sent_at) {
+            $bufferMinutes = $limitMinutes >= 60 ? 10 : $limitMinutes;
 
             return now()->greaterThanOrEqualTo((clone $event->response_at)->addMinutes($bufferMinutes));
         }

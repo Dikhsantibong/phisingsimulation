@@ -39,7 +39,7 @@ class EmailReminderPathTest extends TestCase
 
     public function test_an_unopened_email_is_listed_once_the_time_limit_passes(): void
     {
-        $respondent = $this->sendByEmail(timeLimitMinutes: 30);
+        $respondent = $this->sendByEmail(timeLimit: 30);
 
         $this->travel(25)->minutes();
         $this->assertListedReminders([]);
@@ -62,7 +62,7 @@ class EmailReminderPathTest extends TestCase
 
     public function test_an_opened_link_with_no_further_action_is_listed_once_the_time_limit_passes(): void
     {
-        $respondent = $this->sendByEmail(timeLimitMinutes: 30);
+        $respondent = $this->sendByEmail(timeLimit: 30);
         $this->openPortal($respondent);
 
         $this->travel(25)->minutes();
@@ -90,7 +90,7 @@ class EmailReminderPathTest extends TestCase
 
     public function test_opening_the_link_late_replaces_the_unopened_reminder(): void
     {
-        $respondent = $this->sendByEmail(timeLimitMinutes: 30);
+        $respondent = $this->sendByEmail(timeLimit: 30);
         $this->travel(31)->minutes();
         $this->assertListedReminders([ReminderType::SimulasiDiabaikan]);
 
@@ -99,13 +99,21 @@ class EmailReminderPathTest extends TestCase
         $this->assertListedReminders([ReminderType::PortalDiabaikan]);
     }
 
-    private function sendByEmail(?int $timeLimitMinutes = null): Respondent
+    public function test_sending_stores_the_chosen_time_limit_in_minutes(): void
+    {
+        $respondent = $this->sendByEmail(timeLimit: 2, timeLimitUnit: 'hours');
+
+        $this->assertSame(120, $respondent->response_limit_minutes);
+        $this->assertTrue($respondent->expires_at->equalTo(now()->addHours(2)));
+    }
+
+    private function sendByEmail(?int $timeLimit = null, string $timeLimitUnit = 'minutes'): Respondent
     {
         $this->actingAs($this->researcher)->post(route('send-simulation.store'), [
             'research_key' => 'kunci-riset',
             'campaign_id' => SimulationCampaign::factory()->targeted()->create()->id,
-            'time_limit_value' => $timeLimitMinutes,
-            'time_limit_unit' => 'minutes',
+            'time_limit_value' => $timeLimit,
+            'time_limit_unit' => $timeLimitUnit,
             'respondents' => [['name' => 'Siswa Email', 'channel' => 'email', 'email' => 'siswa@example.test']],
         ])->assertSessionHasNoErrors();
 

@@ -51,16 +51,18 @@ class SendSimulationController extends Controller
         $data = $request->validated();
         $rows = $this->deduplicateWithinBatch($data['respondents']);
 
-        $expiresAt = null;
+        $limitMinutes = null;
         if (! empty($data['time_limit_value'])) {
             $value = (int) $data['time_limit_value'];
             $unit = $data['time_limit_unit'] ?? 'minutes';
-            $expiresAt = $unit === 'hours' ? now()->addHours($value) : now()->addMinutes($value);
+            $limitMinutes = $unit === 'hours' ? $value * 60 : $value;
         }
+
+        $expiresAt = $limitMinutes === null ? null : now()->addMinutes($limitMinutes);
 
         $campaign = SimulationCampaign::findOrFail((int) $data['campaign_id']);
 
-        $respondents = DB::transaction(function () use ($rows, $expiresAt, $campaign) {
+        $respondents = DB::transaction(function () use ($rows, $expiresAt, $limitMinutes, $campaign) {
             /** @var array<int, array{name?: string, class_group?: string, channel: string, email?: string, whatsapp_number?: string}> $rows */
             return collect($rows)->map(fn (array $row) => Respondent::create([
                 'campaign_id' => $campaign->id,
@@ -71,6 +73,7 @@ class SendSimulationController extends Controller
                 'whatsapp_number' => $row['whatsapp_number'] ?? null,
                 'send_channel' => $row['channel'],
                 'expires_at' => $expiresAt,
+                'response_limit_minutes' => $limitMinutes,
             ]));
         });
 

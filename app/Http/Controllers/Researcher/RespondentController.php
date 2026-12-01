@@ -93,9 +93,13 @@ class RespondentController extends Controller
 
         // The response time limit counts from this send, not the failed one.
         foreach ($respondents as $respondent) {
-            if ($respondent->expires_at !== null && $respondent->created_at !== null) {
-                $limitInSeconds = (int) $respondent->created_at->diffInSeconds($respondent->expires_at);
-                $respondent->update(['expires_at' => now()->addSeconds($limitInSeconds)]);
+            $limitMinutes = $respondent->responseLimitMinutes();
+
+            if ($limitMinutes !== null) {
+                $respondent->update([
+                    'expires_at' => now()->addMinutes($limitMinutes),
+                    'response_limit_minutes' => $limitMinutes,
+                ]);
             }
         }
 

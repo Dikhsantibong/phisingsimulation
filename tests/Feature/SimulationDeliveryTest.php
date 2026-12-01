@@ -76,6 +76,43 @@ class SimulationDeliveryTest extends TestCase
             ->post(route('respondents.retry-send'), ['ids' => [$respondent->id]]);
 
         $this->assertTrue($respondent->fresh()->expires_at->equalTo(now()->addMinutes(30)));
+        $this->assertSame(30, $respondent->fresh()->response_limit_minutes);
+    }
+
+    public function test_the_response_time_limit_stays_the_same_over_repeated_failed_resends(): void
+    {
+        $this->rejectMailTo('gagal@example.com', 'Connection could not be established with host');
+        $this->freezeSecond();
+        $respondent = $this->unsentRespondent([
+            'email' => 'gagal@example.com',
+            'expires_at' => now()->addMinutes(5),
+            'response_limit_minutes' => 5,
+        ]);
+        $researcher = User::factory()->create();
+
+        foreach ([2, 1] as $hoursLater) {
+            $this->travel($hoursLater)->hours();
+
+            $this->actingAs($researcher)
+                ->post(route('respondents.retry-send'), ['ids' => [$respondent->id]]);
+
+            $this->assertTrue($respondent->fresh()->expires_at->equalTo(now()->addMinutes(5)));
+        }
+
+        $this->assertSame(RespondentStatus::Pending, $respondent->fresh()->status);
+        $this->assertSame(5, $respondent->fresh()->response_limit_minutes);
+    }
+
+    public function test_resending_without_a_time_limit_adds_none(): void
+    {
+        Mail::fake();
+        $respondent = $this->unsentRespondent();
+
+        $this->actingAs(User::factory()->create())
+            ->post(route('respondents.retry-send'), ['ids' => [$respondent->id]]);
+
+        $this->assertNull($respondent->fresh()->expires_at);
+        $this->assertNull($respondent->fresh()->response_limit_minutes);
     }
 
     public function test_guests_cannot_resend(): void
