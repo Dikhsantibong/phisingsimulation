@@ -94,6 +94,22 @@ class SimulationRecorder
     }
 
     /**
+     * Classify a respondent who received the simulation, never opened it, and
+     * still filled in the questionnaire as Waspada. Nothing changes when the
+     * message was never delivered or the link was opened.
+     */
+    public function recordQuestionnaireWithoutAccess(Respondent $respondent): void
+    {
+        $event = $respondent->simulationEvent;
+
+        if ($event === null || $event->sent_at === null || $event->first_access_at !== null) {
+            return;
+        }
+
+        $event->update(['behavior_status' => BehaviorStatus::Waspada]);
+    }
+
+    /**
      * Hash an IP address with the app key as salt so it is never stored raw.
      */
     private function hashIp(?string $ip): ?string

@@ -79,6 +79,8 @@ class SimulationEvent extends Model
             default => match (true) {
                 $this->behavior_status === BehaviorStatus::TidakMerespons => 'Tidak Merespons',
                 $this->first_access_at !== null => 'Membuka Portal (Belum Lanjut)',
+                // Only set without an access once the questionnaire arrives.
+                $this->behavior_status === BehaviorStatus::Waspada => 'Tidak Akses Simulasi, Isi Kuesioner',
                 default => 'Belum Ada Aktivitas',
             },
         };

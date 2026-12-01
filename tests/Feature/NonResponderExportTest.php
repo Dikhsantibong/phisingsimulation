@@ -57,6 +57,48 @@ class NonResponderExportTest extends TestCase
         $this->assertSame('Tinggi', $nonResponderRow['tingkat_kesadaran']);
     }
 
+    public function test_a_delivered_but_never_opened_simulation_becomes_waspada_after_the_questionnaire(): void
+    {
+        $respondent = Respondent::factory()->sent()->create();
+        $respondent->simulationEvent()->create(['sent_at' => now()]);
+
+        $this->submitQuestionnaire($respondent);
+
+        foreach (['export.download', 'export.download-scored'] as $export) {
+            $row = $this->exportedRow($export, $respondent);
+
+            $this->assertSame('completed_questionnaire', $row['status']);
+            $this->assertSame('waspada', $row['behavior_status']);
+            $this->assertSame('Tidak Akses Simulasi, Isi Kuesioner', $row['jenis_tindakan']);
+            $this->assertSame('', $row['first_access_at']);
+            $this->assertSame('', $row['response_at']);
+        }
+
+        $this->assertSame('100', $this->exportedRow('export.download-scored', $respondent)['simulasi_score']);
+    }
+
+    public function test_a_delivered_but_never_opened_simulation_without_a_questionnaire_stays_tidak_merespons(): void
+    {
+        $respondent = Respondent::factory()->sent()->create();
+        $respondent->simulationEvent()->create(['sent_at' => now()]);
+
+        $this->assertSame('tidak_merespons', $this->exportedRow('export.download', $respondent)['behavior_status']);
+    }
+
+    public function test_a_questionnaire_without_a_delivered_simulation_keeps_the_behaviour_empty(): void
+    {
+        $respondent = Respondent::factory()->create();
+
+        $this->submitQuestionnaire($respondent);
+
+        $row = $this->exportedRow('export.download-scored', $respondent);
+
+        $this->assertSame('', $row['behavior_status']);
+        $this->assertSame('Belum Ada Aktivitas', $row['jenis_tindakan']);
+        $this->assertSame('100', $row['simulasi_score']);
+        $this->assertNull($respondent->fresh()->simulationEvent);
+    }
+
     public function test_a_non_responder_without_a_questionnaire_is_exported_without_a_label(): void
     {
         $respondent = $this->respondentWhoOpenedThePortalOnly();

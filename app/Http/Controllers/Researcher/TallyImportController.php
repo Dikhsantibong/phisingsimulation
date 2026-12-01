@@ -6,6 +6,7 @@ use App\Enums\CompletionStatus;
 use App\Enums\RespondentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Respondent;
+use App\Services\SimulationRecorder;
 use App\Services\TallyAnswerCategoriser;
 use App\Support\MinimalXlsxReader;
 use Carbon\CarbonInterface;
@@ -26,7 +27,7 @@ class TallyImportController extends Controller
      * respondents by session_token and fills questionnaire_results the same
      * way the webhook would.
      */
-    public function store(Request $request, TallyAnswerCategoriser $categoriser): RedirectResponse
+    public function store(Request $request, TallyAnswerCategoriser $categoriser, SimulationRecorder $recorder): RedirectResponse
     {
         $request->validate([
             'file' => ['required', 'file', 'mimes:csv,txt,xlsx', 'max:10240'],
@@ -116,6 +117,8 @@ class TallyImportController extends Controller
                     : RespondentStatus::CompletedQuestionnaire,
                 ...($classGroup !== null ? ['class_group' => $classGroup] : []),
             ]);
+
+            $recorder->recordQuestionnaireWithoutAccess($respondent);
 
             $matched++;
         }

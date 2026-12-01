@@ -210,7 +210,7 @@ export default function Reveal({
                                     <strong className="text-xl font-bold text-blue-600 dark:text-blue-400">
                                         {countdown} detik
                                     </strong>
-                                    . Kami mengharapkan kesediaan Anda untuk
+                                    . Saya mengharapkan kesediaan Anda untuk
                                     mengisinya. Mohon tidak menutup halaman ini.
                                 </p>
                             </div>
@@ -241,9 +241,8 @@ export default function Reveal({
                                                     : 'Kuesioner Selesai'}
                                             </h2>
                                             <p className="mt-1 text-sm text-emerald-600 dark:text-emerald-400">
-                                                Data Anda telah masuk ke dalam
-                                                sistem. Jawaban Anda sangat
-                                                berarti bagi penelitian ini.
+                                                Jawaban Anda sangat berarti bagi
+                                                penelitian ini.
                                             </p>
                                         </div>
                                     </div>

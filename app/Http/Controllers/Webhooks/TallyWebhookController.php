@@ -6,6 +6,7 @@ use App\Enums\CompletionStatus;
 use App\Enums\RespondentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Respondent;
+use App\Services\SimulationRecorder;
 use App\Services\TallyAnswerCategoriser;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,10 @@ use Illuminate\Support\Str;
 
 class TallyWebhookController extends Controller
 {
-    public function __construct(private readonly TallyAnswerCategoriser $categoriser) {}
+    public function __construct(
+        private readonly TallyAnswerCategoriser $categoriser,
+        private readonly SimulationRecorder $recorder,
+    ) {}
 
     /**
      * Receive a Tally form submission and link it back to a respondent.
@@ -74,6 +78,8 @@ class TallyWebhookController extends Controller
                 : RespondentStatus::CompletedQuestionnaire,
             ...($classGroup !== null ? ['class_group' => $classGroup] : []),
         ]);
+
+        $this->recorder->recordQuestionnaireWithoutAccess($respondent);
 
         return response()->json(['message' => 'ok']);
     }

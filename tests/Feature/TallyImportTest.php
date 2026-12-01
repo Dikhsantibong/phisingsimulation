@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Enums\BehaviorStatus;
 use App\Enums\RespondentStatus;
 use App\Models\QuestionnaireResult;
 use App\Models\Respondent;
@@ -76,6 +77,31 @@ class TallyImportTest extends TestCase
             ."sub_1,{$respondent->session_token},jawaban\n";
 
         $this->actingAs($user)->post(route('export.import-tally'), ['file' => $this->csvFile($csv)]);
+
+        $this->assertSame(RespondentStatus::CompletedQuestionnaire, $respondent->fresh()->status);
+    }
+
+    public function test_importing_classifies_a_delivered_but_never_opened_simulation_as_waspada(): void
+    {
+        $user = User::factory()->create();
+        $respondent = Respondent::factory()->sent()->create();
+        $event = SimulationEvent::factory()->for($respondent)->create([
+            'sent_at' => now()->subDay(),
+            'first_access_at' => null,
+            'response_at' => null,
+            'behavior_status' => BehaviorStatus::TidakMerespons,
+            'last_action' => null,
+        ]);
+
+        $csv = "Submission ID,session_token,K1\n"
+            ."sub_1,{$respondent->session_token},jawaban\n";
+
+        // Importing the same file again must give the same result.
+        foreach (range(1, 2) as $ignored) {
+            $this->actingAs($user)->post(route('export.import-tally'), ['file' => $this->csvFile($csv)]);
+
+            $this->assertSame(BehaviorStatus::Waspada, $event->fresh()->behavior_status);
+        }
 
         $this->assertSame(RespondentStatus::CompletedQuestionnaire, $respondent->fresh()->status);
     }

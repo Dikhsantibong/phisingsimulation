@@ -105,12 +105,8 @@ export default function Completed({
                 )}
 
                 <p className="mb-6 text-lg text-slate-600 dark:text-slate-400">
-                    Terima kasih telah berpartisipasi dalam penelitian ini. Anda
-                    telah menyelesaikan{' '}
-                    {simulationCompleted
-                        ? 'seluruh rangkaian simulasi dan pengisian kuesioner'
-                        : 'pengisian kuesioner'}
-                    . Data Anda telah terekam.
+                    Terima kasih telah berpartisipasi. Partisipasi Anda sangat
+                    berarti bagi penelitian ini.
                 </p>
 
                 <div className="mb-8">

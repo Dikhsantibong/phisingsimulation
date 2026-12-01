@@ -8,41 +8,42 @@ use App\Models\Respondent;
  * WhatsApp wording for the questionnaire follow-up, in two variants: one for
  * respondents who finished the simulation portal (submit/tolak) and one
  * for those who never did. The latter deliberately never mentions phishing.
+ * Neither uses the respondent's name, which not every student has on record.
  */
 class QuestionnaireReminderMessage
 {
     private const SIMULATION_COMPLETED = <<<'TEXT'
         *Riset Edukasi Phishing*
 
-        Yth. {nama},
+        Salam sejahtera, siswa SMA Negeri 1 Kendari.
 
-        *Latar belakang*
-        Terima kasih telah mengikuti simulasi phishing. Simulasi tersebut merupakan bagian dari penelitian Tugas Akhir mahasiswa Jurusan Informatika, Universitas Halu Oleo, dengan izin SMA Negeri 1 Kendari. Kami memohon maaf atas ketidaknyamanannya.
+        Saya mahasiswa Jurusan Informatika, Universitas Halu Oleo. Simulasi phishing yang Anda ikuti merupakan bagian dari penelitian Tugas Akhir saya yang dilakukan pada siswa di SMA Negeri 1 Kendari, dengan izin pihak sekolah. Saya memohon maaf atas ketidaknyamanannya.
 
-        *Tindak lanjut*
-        Kuesioner Anda belum diselesaikan. Kami mengharapkan kesediaan Anda untuk mengisinya (sekitar 5 menit) melalui tautan berikut:
+        Kuesioner Anda belum diselesaikan. Saya memohon kesediaan Anda untuk mengisinya (sekitar 5 menit):
 
         👉 {link kuesioner}
 
-        *Penutup*
-        Partisipasi Anda sangat berarti bagi keperluan penelitian ini, dan jawaban Anda dijaga kerahasiaannya. Terima kasih.
+        Jawaban Anda dijaga kerahasiaannya, dan partisipasi Anda sangat berarti bagi penelitian ini. Terima kasih.
+
+        Salam,
+        Peneliti
         TEXT;
 
     private const SIMULATION_NOT_COMPLETED = <<<'TEXT'
         *Penelitian Keamanan Digital Siswa*
 
-        Yth. {nama},
+        Salam sejahtera, siswa SMA Negeri 1 Kendari.
 
-        *Tujuan*
-        Sehubungan dengan penelitian Tugas Akhir mahasiswa Jurusan Informatika, Universitas Halu Oleo, dengan izin SMA Negeri 1 Kendari, kami mengharapkan kesediaan Anda untuk mengisi kuesioner mengenai keamanan digital siswa.
+        Saya mahasiswa Jurusan Informatika, Universitas Halu Oleo. Saat ini saya sedang melakukan penelitian Tugas Akhir mengenai keamanan digital pada siswa di SMA Negeri 1 Kendari, dengan izin pihak sekolah.
 
-        *Pengisian*
-        Kuesioner memerlukan waktu sekitar 5 menit melalui tautan berikut:
+        Saya memohon kesediaan Anda untuk mengisi kuesioner berikut (sekitar 5 menit):
 
         👉 {link kuesioner}
 
-        *Penutup*
-        Partisipasi Anda sangat berarti bagi keperluan penelitian ini, dan jawaban Anda dijaga kerahasiaannya. Terima kasih.
+        Jawaban Anda dijaga kerahasiaannya, dan partisipasi Anda sangat berarti bagi penelitian ini. Terima kasih.
+
+        Salam,
+        Peneliti
         TEXT;
 
     /**
@@ -56,9 +57,6 @@ class QuestionnaireReminderMessage
             ? self::SIMULATION_COMPLETED
             : self::SIMULATION_NOT_COMPLETED;
 
-        return strtr($template, [
-            '{nama}' => $respondent->name ?: 'Responden',
-            '{link kuesioner}' => $questionnaireUrl,
-        ]);
+        return strtr($template, ['{link kuesioner}' => $questionnaireUrl]);
     }
 }

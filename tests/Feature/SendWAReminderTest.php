@@ -58,18 +58,18 @@ class SendWAReminderTest extends TestCase
         $this->assertMessageSent(<<<TEXT
             *Riset Edukasi Phishing*
 
-            Yth. Budi,
+            Salam sejahtera, siswa SMA Negeri 1 Kendari.
 
-            *Latar belakang*
-            Terima kasih telah mengikuti simulasi phishing. Simulasi tersebut merupakan bagian dari penelitian Tugas Akhir mahasiswa Jurusan Informatika, Universitas Halu Oleo, dengan izin SMA Negeri 1 Kendari. Kami memohon maaf atas ketidaknyamanannya.
+            Saya mahasiswa Jurusan Informatika, Universitas Halu Oleo. Simulasi phishing yang Anda ikuti merupakan bagian dari penelitian Tugas Akhir saya yang dilakukan pada siswa di SMA Negeri 1 Kendari, dengan izin pihak sekolah. Saya memohon maaf atas ketidaknyamanannya.
 
-            *Tindak lanjut*
-            Kuesioner Anda belum diselesaikan. Kami mengharapkan kesediaan Anda untuk mengisinya (sekitar 5 menit) melalui tautan berikut:
+            Kuesioner Anda belum diselesaikan. Saya memohon kesediaan Anda untuk mengisinya (sekitar 5 menit):
 
             👉 {$url}
 
-            *Penutup*
-            Partisipasi Anda sangat berarti bagi keperluan penelitian ini, dan jawaban Anda dijaga kerahasiaannya. Terima kasih.
+            Jawaban Anda dijaga kerahasiaannya, dan partisipasi Anda sangat berarti bagi penelitian ini. Terima kasih.
+
+            Salam,
+            Peneliti
             TEXT);
         $this->assertNotNull($reminder->fresh()->followed_up_at);
         $this->assertNotNull($reminder->fresh()->questionnaire_sent_at);
@@ -108,18 +108,18 @@ class SendWAReminderTest extends TestCase
         $this->assertMessageSent(<<<TEXT
             *Penelitian Keamanan Digital Siswa*
 
-            Yth. Sari,
+            Salam sejahtera, siswa SMA Negeri 1 Kendari.
 
-            *Tujuan*
-            Sehubungan dengan penelitian Tugas Akhir mahasiswa Jurusan Informatika, Universitas Halu Oleo, dengan izin SMA Negeri 1 Kendari, kami mengharapkan kesediaan Anda untuk mengisi kuesioner mengenai keamanan digital siswa.
+            Saya mahasiswa Jurusan Informatika, Universitas Halu Oleo. Saat ini saya sedang melakukan penelitian Tugas Akhir mengenai keamanan digital pada siswa di SMA Negeri 1 Kendari, dengan izin pihak sekolah.
 
-            *Pengisian*
-            Kuesioner memerlukan waktu sekitar 5 menit melalui tautan berikut:
+            Saya memohon kesediaan Anda untuk mengisi kuesioner berikut (sekitar 5 menit):
 
             👉 {$url}
 
-            *Penutup*
-            Partisipasi Anda sangat berarti bagi keperluan penelitian ini, dan jawaban Anda dijaga kerahasiaannya. Terima kasih.
+            Jawaban Anda dijaga kerahasiaannya, dan partisipasi Anda sangat berarti bagi penelitian ini. Terima kasih.
+
+            Salam,
+            Peneliti
             TEXT);
         $this->assertTrue($respondent->fresh()->expires_at->equalTo($expiresAt));
     }
@@ -138,17 +138,18 @@ class SendWAReminderTest extends TestCase
         Http::assertSent(fn (Request $request) => str_starts_with($request['message'], '*Riset Edukasi Phishing*'));
     }
 
-    public function test_a_respondent_without_a_name_is_addressed_generically(): void
+    public function test_the_greeting_never_uses_the_respondents_name(): void
     {
         $this->fakeFonnte();
-        $respondent = Respondent::factory()->sent()->create(['name' => null]);
+        $respondent = Respondent::factory()->sent()->create(['name' => 'Budi']);
         $reminder = ReminderLog::factory()->for($respondent)->create([
             'reminder_type' => ReminderType::SimulasiDiabaikan,
         ]);
 
         $this->sendReminder($reminder);
 
-        Http::assertSent(fn (Request $request) => str_contains($request['message'], 'Yth. Responden,'));
+        Http::assertSent(fn (Request $request) => str_contains($request['message'], 'Salam sejahtera, siswa SMA Negeri 1 Kendari.')
+            && ! str_contains($request['message'], 'Budi'));
     }
 
     public function test_nothing_is_sent_to_a_respondent_without_a_whatsapp_number(): void
