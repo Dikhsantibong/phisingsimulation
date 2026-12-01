@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Enums\BehaviorStatus;
+use App\Enums\CompletionStatus;
 use App\Enums\RespondentStatus;
 use App\Models\QuestionnaireResult;
 use App\Models\Respondent;
@@ -143,6 +144,37 @@ class TallyImportTest extends TestCase
         $this->actingAs($user)->post(route('export.import-tally'), ['file' => $this->csvFile($csv)]);
 
         $this->assertSame(1, $respondent->questionnaireResult()->count());
+    }
+
+    /**
+     * Regression: questionnaireResult() is a hasOne()->latestOfMany()
+     * relation, which Laravel cannot reliably create/update through. A
+     * submission already recorded (e.g. by the webhook) must still be
+     * importable again without crashing on the tally_submission_id unique
+     * index, even when the re-import's "Submitted at" differs from before.
+     */
+    public function test_reimporting_a_submission_already_recorded_elsewhere_updates_it_instead_of_crashing(): void
+    {
+        $user = User::factory()->create();
+        $respondent = Respondent::factory()->create();
+        $respondent->questionnaireResult()->create([
+            'tally_submission_id' => '6DqyZBJ',
+            'completion_status' => CompletionStatus::Selesai,
+            'knowledge_answers' => ['K1' => 'jawaban lama'],
+            'attitude_answers' => [],
+            'behavior_answers' => [],
+            'submitted_at' => now()->subHours(3),
+        ]);
+
+        $csv = "Submission ID,\"Submitted at\",session_token,K1\n"
+            .'6DqyZBJ,'.now()->format('Y-m-d H:i:s').",{$respondent->session_token},jawaban baru\n";
+
+        $this->actingAs($user)
+            ->post(route('export.import-tally'), ['file' => $this->csvFile($csv)])
+            ->assertRedirect();
+
+        $this->assertSame(1, $respondent->questionnaireResult()->count());
+        $this->assertSame('jawaban baru', $respondent->fresh()->questionnaireResult->knowledge_answers['K1']);
     }
 
     public function test_two_submissions_for_the_same_respondent_resolve_to_the_latest_by_real_submitted_at(): void

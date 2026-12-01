@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Researcher;
 use App\Enums\CompletionStatus;
 use App\Enums\RespondentStatus;
 use App\Http\Controllers\Controller;
+use App\Models\QuestionnaireResult;
 use App\Models\Respondent;
 use App\Services\SimulationRecorder;
 use App\Services\TallyAnswerCategoriser;
@@ -96,8 +97,12 @@ class TallyImportController extends Controller
 
             $buckets = $categoriser->categoriseRow($assoc);
 
-            $respondent->questionnaireResult()->updateOrCreate(
-                ['tally_submission_id' => $submissionId],
+            // Writing through questionnaireResult() would go through its
+            // hasOne()->latestOfMany() query, and Laravel does not support
+            // create/update via a "has one of many" relationship — so this
+            // queries QuestionnaireResult directly instead.
+            QuestionnaireResult::updateOrCreate(
+                ['respondent_id' => $respondent->id, 'tally_submission_id' => $submissionId],
                 [
                     'completion_status' => CompletionStatus::Selesai,
                     'knowledge_answers' => $buckets['knowledge'],
