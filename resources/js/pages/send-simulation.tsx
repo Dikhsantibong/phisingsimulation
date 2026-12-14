@@ -318,7 +318,7 @@ export default function SendSimulation({ hasResearchKey, campaigns }: Props) {
                                     onChange={(e) =>
                                         setCampaignId(e.target.value)
                                     }
-                                    className="rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+                                    className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm shadow-sm transition-colors focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
                                 >
                                     {campaigns.map((c) => (
                                         <option key={c.id} value={c.id}>

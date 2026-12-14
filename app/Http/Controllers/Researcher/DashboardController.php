@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Researcher;
 
 use App\Enums\BehaviorStatus;
+use App\Enums\CompletionStatus;
 use App\Enums\RespondentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\QuestionnaireResult;
@@ -24,14 +25,16 @@ class DashboardController extends Controller
                 'total' => Respondent::count(),
                 'clicked' => SimulationEvent::whereNotNull('first_access_at')->count(),
                 'behaviorCompleted' => SimulationEvent::whereNotNull('response_at')->count(),
-                'questionnaireCompleted' => QuestionnaireResult::count(),
+                'questionnaireCompleted' => QuestionnaireResult::where('completion_status', CompletionStatus::Selesai)
+                    ->distinct('respondent_id')
+                    ->count('respondent_id'),
             ],
             'statusBreakdown' => $this->breakdown(
                 Respondent::selectRaw('status, count(*) as total')->groupBy('status')->pluck('total', 'status'),
                 RespondentStatus::cases(),
             ),
             'behaviorBreakdown' => $this->breakdown(
-                SimulationEvent::whereNotNull('response_at')
+                SimulationEvent::whereNotNull('behavior_status')
                     ->selectRaw('behavior_status, count(*) as total')
                     ->groupBy('behavior_status')
                     ->pluck('total', 'behavior_status'),

@@ -129,11 +129,18 @@ class Respondent extends Model
      * of an arbitrary row, so scoring/export never silently picks a stale
      * or duplicate submission.
      *
+     * completion_status is ordered first (not just submitted_at) because a
+     * provisional "belum_selesai" row recorded before the real Tally
+     * submission arrived can end up with a submitted_at that is later than
+     * the real "selesai" row's genuine submission time — 'selesai' sorts
+     * after 'belum_selesai' alphabetically, so this still prefers the real,
+     * completed submission over a stale placeholder.
+     *
      * @return HasOne<QuestionnaireResult, $this>
      */
     public function questionnaireResult(): HasOne
     {
-        return $this->hasOne(QuestionnaireResult::class)->latestOfMany(['submitted_at', 'id']);
+        return $this->hasOne(QuestionnaireResult::class)->latestOfMany(['completion_status', 'submitted_at', 'id']);
     }
 
     /**

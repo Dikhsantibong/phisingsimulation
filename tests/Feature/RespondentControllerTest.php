@@ -2,10 +2,13 @@
 
 namespace Tests\Feature;
 
+use App\Enums\CompletionStatus;
 use App\Enums\RespondentStatus;
+use App\Models\QuestionnaireResult;
 use App\Models\Respondent;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class RespondentControllerTest extends TestCase
@@ -64,5 +67,20 @@ class RespondentControllerTest extends TestCase
 
         $this->delete(route('respondents.destroy', $respondent))
             ->assertRedirect(route('login'));
+    }
+
+    public function test_an_incomplete_questionnaire_result_does_not_show_a_submitted_date(): void
+    {
+        $respondent = Respondent::factory()->create();
+        QuestionnaireResult::factory()->for($respondent)->create([
+            'completion_status' => CompletionStatus::BelumSelesai,
+            'submitted_at' => now()->subDay(),
+        ]);
+
+        $this->actingAs(User::factory()->create())
+            ->get(route('respondents.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('respondents.data.0.questionnaire_submitted_at', null)
+            );
     }
 }

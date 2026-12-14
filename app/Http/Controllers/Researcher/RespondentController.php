@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Researcher;
 
 use App\Enums\BehaviorStatus;
+use App\Enums\CompletionStatus;
 use App\Enums\RespondentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Respondent;
@@ -49,7 +50,9 @@ class RespondentController extends Controller
                 'sent_at' => $respondent->simulationEvent?->sent_at?->toIso8601String(),
                 'first_access_at' => $respondent->simulationEvent?->first_access_at?->toIso8601String(),
                 'response_at' => $respondent->simulationEvent?->response_at?->toIso8601String(),
-                'questionnaire_submitted_at' => $respondent->questionnaireResult?->submitted_at?->toIso8601String(),
+                'questionnaire_submitted_at' => $respondent->questionnaireResult?->completion_status === CompletionStatus::Selesai
+                    ? $respondent->questionnaireResult->submitted_at?->toIso8601String()
+                    : null,
             ]);
 
         return Inertia::render('respondents/index', [
