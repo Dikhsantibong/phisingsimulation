@@ -50,7 +50,6 @@ class DataExportController extends Controller
             [
                 'status',
                 'first_access_at', 'response_at',
-                'seconds_to_click', 'seconds_to_respond',
                 'behavior_status', 'jenis_tindakan', 'mengetik_form',
                 'device_type', 'os_name', 'browser_name', 'ip_hash',
                 'reminder_count',
@@ -102,7 +101,6 @@ class DataExportController extends Controller
             [
                 'status',
                 'first_access_at', 'response_at',
-                'seconds_to_click', 'seconds_to_respond',
                 'behavior_status', 'jenis_tindakan', 'mengetik_form',
                 'device_type', 'os_name', 'browser_name',
                 'questionnaire_status', 'submitted_at',
@@ -157,14 +155,6 @@ class DataExportController extends Controller
         $simulation = AwarenessScorer::simulationScore($event?->behavior_status);
         $total = AwarenessScorer::awarenessTotal($knowledge, $attitude, $behavior, $simulation);
 
-        $secondsToClick = ($event && $event->sent_at && $event->first_access_at)
-            ? $event->first_access_at->diffInSeconds($event->sent_at, absolute: true)
-            : null;
-
-        $secondsToRespond = ($event && $event->first_access_at && $event->response_at)
-            ? $event->response_at->diffInSeconds($event->first_access_at, absolute: true)
-            : null;
-
         return array_merge(
             [$this->noResponden($respondent), $respondent->session_token, $respondent->effectiveTheme()->value, $this->kelasFor($respondent, $answers)],
             $anonymise ? [] : [$respondent->name, $respondent->email, $respondent->whatsapp_number],
@@ -172,8 +162,6 @@ class DataExportController extends Controller
                 $respondent->status->value,
                 $event?->first_access_at?->toIso8601String(),
                 $event?->response_at?->toIso8601String(),
-                $secondsToClick,
-                $secondsToRespond,
                 $event?->behavior_status?->value,
                 $this->jenisTindakanLabel($event),
                 $event ? (int) $event->keystroke_detected : null,
@@ -293,14 +281,6 @@ class DataExportController extends Controller
         $event = $respondent->simulationEvent;
         $result = $respondent->questionnaireResult;
 
-        $secondsToClick = ($event && $event->sent_at && $event->first_access_at)
-            ? $event->first_access_at->diffInSeconds($event->sent_at, absolute: true)
-            : null;
-
-        $secondsToRespond = ($event && $event->first_access_at && $event->response_at)
-            ? $event->response_at->diffInSeconds($event->first_access_at, absolute: true)
-            : null;
-
         $answers = $result
             ? array_merge(
                 $this->flattenAnswers($result->knowledge_answers),
@@ -316,8 +296,6 @@ class DataExportController extends Controller
                 $respondent->status->value,
                 $event?->first_access_at?->toIso8601String(),
                 $event?->response_at?->toIso8601String(),
-                $secondsToClick,
-                $secondsToRespond,
                 $event?->behavior_status?->value,
                 $this->jenisTindakanLabel($event),
                 $event ? (int) $event->keystroke_detected : null,

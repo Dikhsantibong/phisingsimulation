@@ -45,7 +45,6 @@ class DataExportScoredTest extends TestCase
         $this->assertStringContainsString('total_knowledge', $content);
         $this->assertStringContainsString('tingkat_kesadaran', $content);
         $this->assertStringContainsString('first_access_at', $content);
-        $this->assertStringContainsString('seconds_to_click', $content);
         $this->assertStringContainsString('mengetik_form', $content);
         $this->assertStringContainsString('device_type', $content);
         $this->assertStringContainsString('no_responden', $content);
