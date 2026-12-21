@@ -25,16 +25,8 @@ class ReminderLogFactory extends Factory
             'reminder_type' => fake()->randomElement(ReminderType::cases()),
             'channel' => ReminderChannel::WhatsApp,
             'scheduled_at' => now()->addHours(24),
-            'sent_at' => null,
             'followed_up_at' => null,
             'attempt_number' => 1,
         ];
-    }
-
-    public function sent(): static
-    {
-        return $this->state(fn (array $attributes) => [
-            'sent_at' => now(),
-        ]);
     }
 }

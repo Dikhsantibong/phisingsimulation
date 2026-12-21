@@ -66,7 +66,6 @@ class ReminderController extends Controller
                 'reminder_type_label' => $reminder->reminder_type->label(),
                 'phone_number' => $reminder->respondent->whatsapp_number ?? '-',
                 'scheduled_at' => $reminder->scheduled_at->toIso8601String(),
-                'sent_at' => $reminder->sent_at?->toIso8601String(),
                 'followed_up_at' => $reminder->followed_up_at?->toIso8601String(),
                 'simulation_resend_count' => $reminder->respondent->simulation_resend_count,
                 'questionnaire_send_count' => $reminder->respondent->questionnaire_send_count,

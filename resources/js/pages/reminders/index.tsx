@@ -27,7 +27,6 @@ type Reminder = {
     reminder_type_label: string;
     phone_number: string;
     scheduled_at: string;
-    sent_at: string | null;
     followed_up_at: string | null;
     simulation_resend_count: number;
     questionnaire_send_count: number;
@@ -338,9 +337,6 @@ export default function RemindersIndex({ reminders }: Props) {
                                             Dijadwalkan
                                         </th>
                                         <th className="p-3 font-medium">
-                                            Notifikasi ke Peneliti
-                                        </th>
-                                        <th className="p-3 font-medium">
                                             Sudah Dikirim Ulang?
                                         </th>
                                         <th className="p-3" />
@@ -389,17 +385,6 @@ export default function RemindersIndex({ reminders }: Props) {
                                             </td>
                                             <td className="p-3 text-muted-foreground">
                                                 {fmt(r.scheduled_at)}
-                                            </td>
-                                            <td className="p-3">
-                                                {r.sent_at ? (
-                                                    <Badge variant="secondary">
-                                                        {fmt(r.sent_at)}
-                                                    </Badge>
-                                                ) : (
-                                                    <Badge variant="outline">
-                                                        Di antrean
-                                                    </Badge>
-                                                )}
                                             </td>
                                             <td className="space-y-1 p-3">
                                                 {(

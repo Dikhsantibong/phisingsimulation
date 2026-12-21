@@ -18,7 +18,6 @@ use Illuminate\Support\Carbon;
  * @property ReminderType $reminder_type
  * @property ReminderChannel $channel
  * @property Carbon $scheduled_at
- * @property Carbon|null $sent_at
  * @property Carbon|null $followed_up_at
  * @property Carbon|null $simulation_resent_at
  * @property Carbon|null $questionnaire_sent_at
@@ -27,7 +26,7 @@ use Illuminate\Support\Carbon;
  * @property-read Respondent $respondent
  */
 #[Fillable([
-    'respondent_id', 'reminder_type', 'channel', 'scheduled_at', 'sent_at', 'followed_up_at', 'attempt_number',
+    'respondent_id', 'reminder_type', 'channel', 'scheduled_at', 'followed_up_at', 'attempt_number',
     'simulation_resent_at', 'questionnaire_sent_at',
 ])]
 class ReminderLog extends Model
@@ -48,7 +47,6 @@ class ReminderLog extends Model
             'reminder_type' => ReminderType::class,
             'channel' => ReminderChannel::class,
             'scheduled_at' => 'datetime',
-            'sent_at' => 'datetime',
             'followed_up_at' => 'datetime',
             'simulation_resent_at' => 'datetime',
             'questionnaire_sent_at' => 'datetime',
@@ -64,7 +62,6 @@ class ReminderLog extends Model
     {
         $this->update([
             'followed_up_at' => now(),
-            'sent_at' => now(),
             $kind === 'simulation' ? 'simulation_resent_at' : 'questionnaire_sent_at' => now(),
         ]);
     }
