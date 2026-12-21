@@ -8,18 +8,15 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Thin client for the Fonnte WhatsApp gateway.
- *
- * Used both to message respondents directly (initial simulation send via
- * WhatsApp, and manual reminder follow-ups) and to notify the researcher's
- * own number when a respondent needs following up.
+ * Thin client for the Fonnte WhatsApp gateway, used to message respondents
+ * directly: the initial simulation send via WhatsApp, and manual reminder
+ * follow-ups.
  */
 class FonnteService
 {
     public function __construct(
         private readonly ?string $token = null,
         private readonly ?string $endpoint = null,
-        private readonly ?string $researcherNumber = null,
     ) {}
 
     /**
@@ -83,21 +80,5 @@ class FonnteService
         }
 
         return null;
-    }
-
-    /**
-     * Send a reminder to the researcher's configured number.
-     */
-    public function notifyResearcher(string $message): bool
-    {
-        $number = $this->researcherNumber ?? config('services.fonnte.researcher_number');
-
-        if (blank($number)) {
-            Log::warning('Fonnte researcher number not configured; skipping reminder.');
-
-            return false;
-        }
-
-        return $this->send($number, $message);
     }
 }

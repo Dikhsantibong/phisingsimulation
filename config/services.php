@@ -40,14 +40,12 @@ return [
     | Fonnte (WhatsApp Gateway)
     |--------------------------------------------------------------------------
     |
-    | Used to notify the researcher (not the respondent directly) to follow up
-    | via WhatsApp. `researcher_number` is the destination for reminders.
+    | Used to message respondents directly via WhatsApp.
     |
     */
     'fonnte' => [
         'token' => env('FONNTE_TOKEN'),
         'endpoint' => env('FONNTE_ENDPOINT', 'https://api.fonnte.com/send'),
-        'researcher_number' => env('FONNTE_RESEARCHER_NUMBER'),
     ],
 
     /*

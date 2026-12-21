@@ -6,18 +6,15 @@ use App\Enums\BehaviorStatus;
 use App\Enums\ReminderChannel;
 use App\Enums\ReminderType;
 use App\Enums\RespondentStatus;
-use App\Jobs\SendReminderNotification;
 use App\Models\Respondent;
 use App\Models\SimulationEvent;
 use Carbon\CarbonInterface;
 use Illuminate\Support\Collection;
 
 /**
- * Creates and dispatches follow-up reminders based on study timing thresholds.
- *
- * Reminders notify the researcher (see {@see SendReminderNotification}), each
- * exactly once per respondent per type — there is no repeat/resend loop here.
- * The researcher can still manually resend a message from the Pengingat page.
+ * Creates follow-up reminders based on study timing thresholds, each exactly
+ * once per respondent per type — there is no repeat/resend loop here. The
+ * researcher reviews and manually resends from the Pengingat page.
  */
 class ReminderScheduler
 {
@@ -235,8 +232,7 @@ class ReminderScheduler
      *
      * Deleted reminders still block re-creation (withTrashed): removing a
      * row from the Pengingat page is a permanent dismissal, not a reset —
-     * otherwise the next scheduler scan would just recreate it and notify
-     * the researcher again.
+     * otherwise the next scheduler scan would just recreate it.
      */
     private function queueOnce(Respondent $respondent, ReminderType $type, ?CarbonInterface $activeSince): bool
     {
@@ -252,14 +248,12 @@ class ReminderScheduler
             return false;
         }
 
-        $reminder = $respondent->reminderLogs()->create([
+        $respondent->reminderLogs()->create([
             'reminder_type' => $type,
             'channel' => ReminderChannel::WhatsApp,
             'scheduled_at' => now(),
             'attempt_number' => 1,
         ]);
-
-        SendReminderNotification::dispatch($reminder);
 
         return true;
     }
