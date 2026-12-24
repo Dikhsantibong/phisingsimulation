@@ -438,7 +438,7 @@
     "isEntry": true
   },
   "resources/js/app.tsx": {
-    "file": "assets/app-gLJ22mHQ.js",
+    "file": "assets/app-BaJ8OWjo.js",
     "name": "app",
     "src": "resources/js/app.tsx",
     "isEntry": true,
@@ -586,7 +586,7 @@
     ]
   },
   "resources/js/pages/campaigns/index.tsx": {
-    "file": "assets/campaigns-DF2SeZnf.js",
+    "file": "assets/campaigns--WYJFFuY.js",
     "name": "campaigns",
     "src": "resources/js/pages/campaigns/index.tsx",
     "isDynamicEntry": true,
@@ -709,7 +709,7 @@
     ]
   },
   "resources/js/pages/reminders/index.tsx": {
-    "file": "assets/reminders-DQjtk-Mr.js",
+    "file": "assets/reminders-wiv50n2B.js",
     "name": "reminders",
     "src": "resources/js/pages/reminders/index.tsx",
     "isDynamicEntry": true,
@@ -748,7 +748,7 @@
     ]
   },
   "resources/js/pages/send-simulation.tsx": {
-    "file": "assets/send-simulation-BVPpDSht.js",
+    "file": "assets/send-simulation-CMzu2f8h.js",
     "name": "send-simulation",
     "src": "resources/js/pages/send-simulation.tsx",
     "isDynamicEntry": true,

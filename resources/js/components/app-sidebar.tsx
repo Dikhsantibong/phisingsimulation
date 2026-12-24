@@ -34,7 +34,7 @@ const mainNavItems: NavItem[] = [
         icon: LayoutGrid,
     },
     {
-        title: 'Kampanye',
+        title: 'Tema',
         href: campaignsIndex(),
         icon: Megaphone,
     },

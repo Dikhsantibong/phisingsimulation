@@ -86,7 +86,7 @@ class CampaignController extends Controller
             'created_by' => $request->user()->id,
         ]);
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Kampanye berhasil dibuat.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Tema berhasil dibuat.']);
 
         return back();
     }
@@ -108,7 +108,7 @@ class CampaignController extends Controller
     {
         $campaign->delete();
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => 'Kampanye dihapus.']);
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Tema dihapus.']);
 
         return back();
     }

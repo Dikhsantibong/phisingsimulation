@@ -291,14 +291,14 @@ export default function SendSimulation({ hasResearchKey, campaigns }: Props) {
                             Tema Simulasi
                         </CardTitle>
                         <CardDescription>
-                            Pilih kampanye (tema pretext) yang akan dipakai
-                            untuk email/WA ke responden di bawah. Kelola daftar
-                            kampanye di menu{' '}
+                            Pilih tema yang akan dipakai untuk email/WA ke
+                            responden di bawah. Kelola daftar tema di menu
+                            {' '}
                             <a
                                 href="/campaigns"
                                 className="font-semibold underline"
                             >
-                                Kampanye
+                                Tema
                             </a>
                             .
                         </CardDescription>
@@ -306,12 +306,12 @@ export default function SendSimulation({ hasResearchKey, campaigns }: Props) {
                     <CardContent className="space-y-2">
                         {campaigns.length === 0 ? (
                             <p className="text-sm text-amber-700 dark:text-amber-400">
-                                Belum ada kampanye bertipe "Email/WA Manual".
-                                Buat satu di menu Kampanye terlebih dahulu.
+                                Belum ada tema bertipe "Email/WA Manual". Buat
+                                satu di menu Tema terlebih dahulu.
                             </p>
                         ) : (
                             <div className="grid gap-2 sm:max-w-sm">
-                                <Label htmlFor="campaign_id">Kampanye</Label>
+                                <Label htmlFor="campaign_id">Tema</Label>
                                 <select
                                     id="campaign_id"
                                     value={campaignId}

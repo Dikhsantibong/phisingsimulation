@@ -114,8 +114,8 @@ export default function CampaignsIndex({
         const isDark = document.documentElement.classList.contains('dark');
 
         Swal.fire({
-            title: 'Hapus Kampanye?',
-            text: 'Responden yang sudah ada tidak terhapus, hanya ditautkan menjadi tanpa kampanye.',
+            title: 'Hapus Tema?',
+            text: 'Responden yang sudah ada tidak terhapus, hanya ditautkan menjadi tanpa tema.',
             icon: 'warning',
             showCancelButton: true,
             background: isDark ? '#18181b' : '#ffffff',
@@ -133,21 +133,22 @@ export default function CampaignsIndex({
 
     return (
         <>
-            <Head title="Kampanye Simulasi" />
+            <Head title="Tema Simulasi" />
             <div className="mx-auto flex w-full max-w-4xl flex-col gap-4 p-4">
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">
-                            Buat Kampanye Baru
+                            Buat Tema Baru
                         </CardTitle>
                         <CardDescription>
-                            Kampanye "Link Publik" bisa disebar lewat satu
-                            tautan tanpa perlu email/no. WA responden. Kampanye
+                            Tema "Link Publik" bisa disebar lewat satu tautan
+                            tanpa perlu email/no. WA responden. Tema
                             "Email/WA Manual" dipakai saat kirim simulasi ke
                             daftar responden yang sudah diketahui kontaknya.
-                            Pilih lebih dari satu tema agar setiap responden
-                            mendapat tema yang diacak secara individual, bukan
-                            tema yang sama untuk semua orang.
+                            Pilih lebih dari satu jenis tema agar setiap
+                            responden mendapat jenis tema yang diacak secara
+                            individual, bukan jenis tema yang sama untuk
+                            semua orang.
                         </CardDescription>
                     </CardHeader>
                     <CardContent>
@@ -156,7 +157,7 @@ export default function CampaignsIndex({
                             className="grid gap-4 sm:grid-cols-2"
                         >
                             <div className="grid gap-2">
-                                <Label htmlFor="title">Judul Kampanye</Label>
+                                <Label htmlFor="title">Judul Tema</Label>
                                 <Input
                                     id="title"
                                     value={title}
@@ -172,7 +173,7 @@ export default function CampaignsIndex({
                             </div>
 
                             <div className="grid gap-2">
-                                <Label>Tema</Label>
+                                <Label>Jenis Tema</Label>
                                 <div className="flex flex-col gap-2 rounded-md border border-input px-3 py-2">
                                     {themes.map((t) => (
                                         <label
@@ -195,9 +196,9 @@ export default function CampaignsIndex({
                                 </div>
                                 {selectedThemes.length > 1 && (
                                     <p className="text-xs text-muted-foreground">
-                                        {selectedThemes.length} tema dipilih —
-                                        tiap responden akan diberi salah satunya
-                                        secara acak.
+                                        {selectedThemes.length} jenis tema
+                                        dipilih — tiap responden akan diberi
+                                        salah satunya secara acak.
                                     </p>
                                 )}
                                 {errors['themes'] && (
@@ -244,7 +245,7 @@ export default function CampaignsIndex({
                             <div className="sm:col-span-2">
                                 <Button type="submit" disabled={processing}>
                                     {processing && <Spinner className="mr-2" />}
-                                    Buat Kampanye
+                                    Buat Tema
                                 </Button>
                             </div>
                         </form>
@@ -254,13 +255,13 @@ export default function CampaignsIndex({
                 <Card>
                     <CardHeader>
                         <CardTitle className="text-base">
-                            Daftar Kampanye
+                            Daftar Tema
                         </CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-3">
                         {campaigns.length === 0 && (
                             <p className="text-sm text-muted-foreground">
-                                Belum ada kampanye.
+                                Belum ada tema.
                             </p>
                         )}
 
@@ -393,5 +394,5 @@ export default function CampaignsIndex({
 }
 
 CampaignsIndex.layout = {
-    breadcrumbs: [{ title: 'Kampanye', href: campaignsIndex() }],
+    breadcrumbs: [{ title: 'Tema', href: campaignsIndex() }],
 };
